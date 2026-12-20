@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import cookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyRequest } from 'fastify';
 import { authRoutes } from './auth/auth-routes.ts';
 import type { Db } from './db.ts';
 import { healthRoutes } from './health/health-routes.ts';
@@ -16,9 +16,16 @@ export interface AppOptions {
   logger?: boolean;
 }
 
+/**
+ * Request-Logs ohne personenbezogene Daten: keine IP-Adresse, kein Host, keine Query-Parameter.
+ */
+export function serializeRequestForLog(request: FastifyRequest): { method: string; url: string } {
+  return { method: request.method, url: request.url.split('?')[0] ?? '' };
+}
+
 export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   const app = Fastify({
-    logger: options.logger ?? false,
+    logger: options.logger ? { serializers: { req: serializeRequestForLog } } : false,
     // Proxy des Hosters (Render) setzt X-Forwarded-*; nötig für korrekte Protokoll-Erkennung.
     trustProxy: true,
   });
