@@ -10,6 +10,8 @@ interface CustomerPersona {
   name: string;
   email: string;
   language: Language;
+  /** Testmerkmal: Der Zahlungs-Mock lehnt ihre Karte ab (Szenario „Zahlungsfehler“, docs/07-systeme.md) */
+  declinesCards?: boolean;
 }
 
 interface StaffPersona {
@@ -21,7 +23,13 @@ interface StaffPersona {
 
 export const CUSTOMER_PERSONAS: readonly CustomerPersona[] = [
   { login: 'lena', name: 'Lena Hoffmann', email: 'lena.hoffmann@example.org', language: 'de' },
-  { login: 'sofia', name: 'Sofía Martínez', email: 'sofia.martinez@example.org', language: 'en' },
+  {
+    login: 'sofia',
+    name: 'Sofía Martínez',
+    email: 'sofia.martinez@example.org',
+    language: 'en',
+    declinesCards: true,
+  },
   { login: 'jonas', name: 'Jonas Keller', email: 'jonas.keller@example.org', language: 'de' },
   { login: 'mia', name: 'Mia Bauer', email: 'mia.bauer@example.org', language: 'de' },
   { login: 'paul', name: 'Paul Thiel', email: 'paul.thiel@example.org', language: 'de' },
@@ -39,8 +47,8 @@ export async function seedPersonas(db: Db): Promise<void> {
   for (const p of CUSTOMER_PERSONAS) {
     const traveler = await db.traveler.upsert({
       where: { email: p.email },
-      update: { name: p.name, language: p.language },
-      create: { name: p.name, email: p.email, language: p.language },
+      update: { name: p.name, language: p.language, declinesCards: p.declinesCards ?? false },
+      create: { name: p.name, email: p.email, language: p.language, declinesCards: p.declinesCards ?? false },
     });
     await db.userAccount.upsert({
       where: { login: p.login },

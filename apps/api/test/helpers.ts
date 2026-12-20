@@ -2,13 +2,17 @@ import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.ts';
 import { createDb, type Db } from '../src/db.ts';
 import { loadProcessModel, type ProcessModel } from '../src/process/process-model.ts';
-import { createBookingHandlers } from '../src/bookings/booking-handlers.ts';
+import { MemoryMailer } from '../src/notifications/mailer.ts';
+import { createOutboxHandlers } from '../src/outbox/handlers.ts';
 import { OutboxWorker } from '../src/outbox/outbox.ts';
+import { MockPaymentProvider } from '../src/payments/mock-payment-provider.ts';
 import type { MockPartnerGateway, PartnerGateway } from '../src/partners/partner-gateway.ts';
 import { createProcessRunner } from '../src/process/create-runner.ts';
 import type { ProcessRunner } from '../src/process/process-runner.ts';
 
 export const TEST_SECRET = 'test-secret-mindestens-16-zeichen';
+export const TEST_WEBHOOK_SECRET = 'test-webhook-secret-mindestens-16';
+export const TEST_PUBLIC_URL = 'http://localhost:5173';
 
 export function testDb(): Db {
   const url = process.env['TEST_DATABASE_URL'];
@@ -23,6 +27,7 @@ export interface TestAppOptions {
   clock?: () => Date;
   webDistDir?: string;
   partners?: PartnerGateway;
+  paymentProvider?: MockPaymentProvider;
 }
 
 export async function testApp(db: Db, options: TestAppOptions = {}): Promise<FastifyInstance> {
@@ -34,6 +39,8 @@ export async function testApp(db: Db, options: TestAppOptions = {}): Promise<Fas
     secureCookies: options.secureCookies ?? false,
     processRunner,
     webDistDir: options.webDistDir,
+    paymentProvider: options.paymentProvider ?? testPaymentProvider(db),
+    webhookSecret: TEST_WEBHOOK_SECRET,
     ...(options.partners && { partners: options.partners }),
     ...(options.clock && { clock: options.clock }),
   });
@@ -53,7 +60,22 @@ export async function testRunner(db: Db): Promise<ProcessRunner> {
   return createProcessRunner(db, await model);
 }
 
-/** Outbox-Worker wie im Server, mit steuerbaren Partnern und Uhr */
-export function testOutboxWorker(db: Db, partners: MockPartnerGateway, clock?: () => Date): OutboxWorker {
-  return new OutboxWorker({ db, handlers: createBookingHandlers({ db, partners }), ...(clock && { clock }) });
+export function testPaymentProvider(db: Db, clock?: () => Date): MockPaymentProvider {
+  return new MockPaymentProvider({ db, publicUrl: TEST_PUBLIC_URL, ...(clock && { clock }) });
+}
+
+/** Outbox-Worker wie im Server, mit steuerbaren Partnern, Zahlungsdienst, Postfach und Uhr */
+export function testOutboxWorker(
+  db: Db,
+  partners: MockPartnerGateway,
+  options: { clock?: () => Date; payments?: MockPaymentProvider; mailer?: MemoryMailer } = {},
+): OutboxWorker {
+  const handlers = createOutboxHandlers({
+    db,
+    partners,
+    payments: options.payments ?? testPaymentProvider(db),
+    mailer: options.mailer ?? new MemoryMailer(),
+    publicUrl: TEST_PUBLIC_URL,
+  });
+  return new OutboxWorker({ db, handlers, ...(options.clock && { clock: options.clock }) });
 }

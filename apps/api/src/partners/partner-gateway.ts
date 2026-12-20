@@ -31,6 +31,8 @@ export interface PartnerGateway {
   /** Verfügbarkeitsprüfung vor „Angebot wählen“ (Maske 2: „ausgebucht“) */
   isAvailable(partnerName: string): Promise<boolean>;
   reserve(request: ReservationRequest): Promise<ReservationResult>;
+  /** Reservierung verbindlich machen (Service-Aufgabe „Buchungen bestätigen“, A6). Idempotent je Referenz. */
+  confirm(request: { partnerName: string; kind: ServiceKind; reference: string }): Promise<void>;
 }
 
 export type PartnerBehaviour = 'ok' | 'reject' | 'unavailable';
@@ -75,6 +77,11 @@ export class MockPartnerGateway implements PartnerGateway {
         : this.#reserved(request);
     this.#reservations.set(request.idempotencyKey, result);
     return result;
+  }
+
+  async confirm(request: { partnerName: string; kind: ServiceKind; reference: string }): Promise<void> {
+    const behaviour = request.kind === 'RAIL' ? this.faults.rail : this.faults.accommodation;
+    if (behaviour === 'unavailable') throw new PartnerUnavailableError(request.partnerName);
   }
 
   /** Anzahl tatsächlich angelegter Reservierungen – für Idempotenz-Tests */

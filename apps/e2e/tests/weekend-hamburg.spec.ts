@@ -18,7 +18,7 @@ async function signOut(page: Page, label: 'Abmelden' | 'Sign out') {
   await expect(page).toHaveURL(/\/login$/);
 }
 
-test('Lena legt eine Reise an, die Gruppe stimmt ab, Lena wählt das Angebot, die Plattform reserviert', async ({
+test('Lena legt eine Reise an, die Gruppe stimmt ab, Lena bucht und zahlt, Sofías Karte wird abgelehnt', async ({
   page,
 }, testInfo) => {
   const title = `Hamburg ${testInfo.project.name} ${Date.now()}`;
@@ -103,6 +103,33 @@ test('Lena legt eine Reise an, die Gruppe stimmt ab, Lena wählt das Angebot, di
   await expect(bookings).toContainText('Unterkunft: Reserviert', { timeout: 15_000 });
   await expect(bookings).toContainText('Bahn: Reserviert', { timeout: 15_000 });
   await expect(bookings).toContainText('ICE 512 · 2 Plätze');
+
+  // 6 · Zahlung abwickeln: Lena bezahlt ihren Anteil beim (simulierten) Zahlungsdienst
+  await page.getByRole('link', { name: /Jetzt bezahlen/ }).click({ timeout: 15_000 });
+  await expect(page.getByRole('note')).toContainText('Testmodus');
+  await page.getByRole('button', { name: /bezahlen$/ }).click();
+  await expect(page.getByRole('heading', { name: 'Zahlung erfolgreich' })).toBeVisible();
+  await page.getByRole('link', { name: 'Zurück zur Reise' }).click();
+  await expect(page.getByText('Wer hat bezahlt (1 von 2)')).toBeVisible();
+  await expect(page.getByText('Du hast bezahlt. Wir warten auf die anderen.')).toBeVisible();
+  await signOut(page, 'Abmelden');
+
+  // 7 · Fehlerfall Sofía (EN): Testdienst lehnt ihre Karte ab
+  await signIn(page, 'Sofía Martínez');
+  await page.getByRole('link', { name: new RegExp(title) }).click();
+  await page.getByRole('link', { name: /Pay now/ }).click();
+  await page.getByRole('button', { name: /^Pay / }).click();
+  await expect(page.getByRole('heading', { name: 'Payment declined' })).toBeVisible();
+  await page.getByRole('link', { name: 'Back to the trip' }).click();
+  await expect(page.getByText('Your payment was declined.')).toBeVisible();
+  await expect(page.getByText('Your share: €115.00 · ✗ Payment declined · Card')).toBeVisible();
+  await signOut(page, 'Sign out');
+
+  // 8 · Lena sieht, wer bezahlt hat – ohne Zahlungsdetails der anderen
+  await signIn(page, 'Lena Hoffmann');
+  await page.getByRole('link', { name: new RegExp(title) }).click();
+  await expect(page.getByText('Sofía Martínez: ✗ Abgelehnt')).toBeVisible();
+  await expect(page.getByText('Lena Hoffmann (du): ✓ Bezahlt')).toBeVisible();
 });
 
 test('Seed „Weekend Hamburg“: Paul sieht die laufende Abstimmung', async ({ page }) => {

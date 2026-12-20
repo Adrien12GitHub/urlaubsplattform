@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LANGUAGES, type Language } from '@urlaub/domain';
 import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useNavigate, useParams } from 'react-router';
-import { api, ApiError, type TripDetail } from '../api.ts';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { api, ApiError, type PaymentOverviewEntry, type TripDetail } from '../api.ts';
 import { errorsByPath, Field } from '../components/Field.tsx';
 import { Milestones } from '../components/Milestones.tsx';
 import { useFormat } from '../format.ts';
@@ -11,8 +11,21 @@ import { useFormat } from '../format.ts';
 /** Eine Reise braucht mindestens zwei Teilnehmende (02-domaenenmodell.md); der Server prüft das ebenfalls. */
 const MIN_PARTICIPANTS = 2;
 
-/** Solange Buchungen angefragt sind, fragt die Ansicht regelmäßig nach (Echtzeit per SSE folgt in Scheibe 7). */
-const BOOKING_POLL_MS = 2_000;
+/** Solange die Plattform im Hintergrund arbeitet, fragt die Ansicht regelmäßig nach (Echtzeit per SSE: Scheibe 7). */
+const BACKGROUND_POLL_MS = 2_000;
+
+/** Buchungen angefragt, Zahlungen laufen oder Bestätigung steht aus */
+function platformBusy(trip: TripDetail): boolean {
+  if (!trip.chosenOffer) return false;
+  return (
+    trip.bookings.length < 2 ||
+    trip.currentStep?.key === 'payment' ||
+    (trip.status === 'BOOKED' && trip.bookings.some((b) => b.status === 'RESERVED'))
+  );
+}
+
+/** Status als Text und Symbol – nie nur Farbe */
+const PAYMENT_SYMBOL = { OPEN: '○', PAID: '✓', DECLINED: '✗' } as const;
 
 export function useTrip(tripId: string) {
   return useQuery({
@@ -20,7 +33,7 @@ export function useTrip(tripId: string) {
     queryFn: () => api.trip(tripId),
     refetchInterval: (query) => {
       const trip = query.state.data;
-      return trip?.chosenOffer && trip.bookings.length < 2 ? BOOKING_POLL_MS : false;
+      return trip && platformBusy(trip) ? BACKGROUND_POLL_MS : false;
     },
   });
 }
@@ -69,6 +82,7 @@ function TripView({ trip }: { trip: TripDetail }) {
       <NowCard trip={trip} />
 
       {trip.chosenOffer && <ChosenTrip trip={trip} />}
+      {(trip.myPayment || trip.payments) && <Payments trip={trip} />}
 
       <h2>{t('trip.participants')}</h2>
       <Participants trip={trip} />
@@ -124,8 +138,89 @@ function NowCard({ trip }: { trip: TripDetail }) {
         ) : (
           <p className="hint">{t('trip.organizerComparing')}</p>
         ))}
-      {step.key === 'payment' && <p className="hint">{t('trip.paymentComing')}</p>}
+      {step.key === 'payment' && <PaymentNow trip={trip} />}
     </div>
+  );
+}
+
+/** „Jetzt dran“ beim Bezahlen: der eigene nächste Schritt */
+function PaymentNow({ trip }: { trip: TripDetail }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const [search] = useSearchParams();
+  const mine = trip.myPayment;
+  if (!mine) return <p className="hint">{t('payments.linksComing')}</p>;
+  // Zurück vom Zahlungsdienst, Webhook noch nicht da (z. B. verspätet): „wird geprüft“
+  if (mine.status === 'OPEN' && search.get('payment') === 'submitted') {
+    return <p role="status">{t('payments.checking')}</p>;
+  }
+  if (mine.status === 'OPEN' && mine.payUrl && trip.can['payment.pay']) {
+    return (
+      <a className="primary" href={mine.payUrl}>
+        {t('payments.payNow', { amount: format.money(mine.amountCents) })}
+      </a>
+    );
+  }
+  if (mine.status === 'DECLINED') return <p className="hint">{t('payments.declinedHint')}</p>;
+  return <p className="hint">{t('payments.waitingForOthers')}</p>;
+}
+
+/** Zahlung: eigener Anteil (alle) und – für die Organisation – wer bezahlt hat, ohne Zahlungsdetails (¹¹) */
+function Payments({ trip }: { trip: TripDetail }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const mine = trip.myPayment;
+  return (
+    <>
+      <h2>{t('payments.title')}</h2>
+      <div className="card" aria-live="polite">
+        {mine && (
+          <p>
+            <strong>{t('payments.myShare')}:</strong> {format.money(mine.amountCents)} ·{' '}
+            <PaymentStatusText status={mine.status} />
+            {mine.method && ` · ${t(`paymentMethods.${mine.method}`)}`}
+          </p>
+        )}
+        {trip.payments && (
+          <>
+            <h3 className="small-heading">
+              {t('payments.whoPaid', {
+                paid: trip.payments.filter((p) => p.status === 'PAID').length,
+                total: trip.payments.length,
+              })}
+            </h3>
+            <ul className="plain-list">
+              {trip.payments.map((payment) => (
+                <PaymentRow key={payment.name} payment={payment} />
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    </>
+  );
+}
+
+function PaymentRow({ payment }: { payment: PaymentOverviewEntry }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  return (
+    <li>
+      {payment.name}
+      {payment.isMe && ` (${t('trip.you')})`}: <PaymentStatusText status={payment.status} />
+      {payment.method && ` · ${t(`paymentMethods.${payment.method}`)}`}
+      {payment.amountCents !== undefined && ` · ${format.money(payment.amountCents)}`}
+    </li>
+  );
+}
+
+function PaymentStatusText({ status }: { status: keyof typeof PAYMENT_SYMBOL }) {
+  const { t } = useTranslation();
+  return (
+    <span className={`payment-status payment-${status.toLowerCase()}`}>
+      <span aria-hidden="true">{PAYMENT_SYMBOL[status]} </span>
+      {t(`paymentStatus.${status}`)}
+    </span>
   );
 }
 

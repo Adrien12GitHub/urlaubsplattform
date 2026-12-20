@@ -5,6 +5,8 @@ import type {
   CurrentStep,
   Language,
   ParticipationRole,
+  PaymentMethod,
+  PaymentStatus,
   ProposalTally,
   TripStatus,
 } from '@urlaub/domain';
@@ -90,7 +92,8 @@ export type TripCommand =
   | 'activity.add'
   | 'offers.read'
   | 'offer.choose'
-  | 'budget.raise';
+  | 'budget.raise'
+  | 'payment.pay';
 
 export interface TripDetail extends Omit<TripSummary, 'myRole'> {
   myRole: ParticipationRole | null;
@@ -105,6 +108,10 @@ export interface TripDetail extends Omit<TripSummary, 'myRole'> {
   processVersion: number;
   chosenOffer: Offer | null;
   bookings: Booking[];
+  /** eigener Anteil; null, solange keine Zahlungslinks verschickt sind */
+  myPayment: OwnPayment | null;
+  /** wer hat bezahlt – nur Organisation und Backoffice */
+  payments: PaymentOverviewEntry[] | null;
   can: Record<TripCommand, boolean>;
   history: { at: string; actorName: string; action: string; details: Record<string, unknown> | null }[];
 }
@@ -138,6 +145,32 @@ export interface Booking {
   amountCents?: number;
 }
 
+export interface OwnPayment {
+  amountCents: number;
+  status: PaymentStatus;
+  method: PaymentMethod | null;
+  payUrl: string | null;
+}
+
+export interface PaymentOverviewEntry {
+  name: string;
+  isMe: boolean;
+  status: PaymentStatus;
+  method?: PaymentMethod | null;
+  amountCents?: number;
+}
+
+/** Zahlseite des simulierten Zahlungsdienstes */
+export interface PaymentLinkView {
+  amountCents: number;
+  description: string;
+  language: Language;
+  open: boolean;
+  returnUrl: string;
+}
+
+export type TestCard = 'success' | 'decline';
+
 export interface OfferList {
   offers: Offer[];
   suggestedBudgetCents: number | null;
@@ -168,6 +201,12 @@ export const api = {
   addActivity: (id: string, text: string) => send('POST', `${trip(id)}/activities`, { text }),
   closeVote: (id: string, proposalId: string) => send('POST', `${trip(id)}/vote/close`, { proposalId }),
   reopenVote: (id: string, voteEndsAt: string) => send('POST', `${trip(id)}/vote/reopen`, { voteEndsAt }),
+  paymentLink: (linkId: string) => request<PaymentLinkView>(`/mock/payments/links/${linkId}`),
+  payLink: (linkId: string, method: PaymentMethod, testCard?: TestCard) =>
+    request<{ outcome: 'succeeded' | 'declined'; returnUrl: string }>(`/mock/payments/links/${linkId}/pay`, {
+      method: 'POST',
+      body: JSON.stringify({ method, ...(testCard && { testCard }) }),
+    }),
   offers: (id: string) => request<OfferList>(`${trip(id)}/offers`),
   refreshOffers: (id: string) => send('POST', `${trip(id)}/offers/refresh`),
   chooseOffer: (id: string, offerId: string) => send('POST', `${trip(id)}/offers/${offerId}/choose`),

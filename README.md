@@ -38,6 +38,12 @@ sowie die Partner des Angebotskatalogs. Achtung: Ein erneuter Seed setzt jede Re
 Partner (Unterkunft, Bahn) sind simuliert. Fehler lassen sich über `MOCK_PARTNER_FAULTS` in der `.env` einschalten,
 z. B. `MOCK_PARTNER_FAULTS=rail:unavailable` (Bahn nicht erreichbar → Wiederholung) oder `accommodation:reject`.
 
+Auch der **Zahlungsdienst** ist simuliert: Nach der Angebotswahl bekommt jede Person eine E-Mail mit ihrem Zahlungslink
+(lokal in Mailpit, ohne `SMTP_URL` nur im Postausgang der Datenbank). Die Zahlseite `/pay/…` bietet Karte, PayPal und
+Überweisung; die Testkarte `4000 0000 0000 0002` wird abgelehnt, **Sofías Karte immer** (Szenario „Zahlungsfehler“).
+Das Ergebnis kommt als signierter Webhook zurück. `MOCK_PAYMENT_FAULTS=webhook:duplicate` schickt ihn doppelt,
+`webhook:delay=10` zehn Sekunden später (die App zeigt dann „Zahlung wird geprüft“).
+
 ## Prüfen
 
 ```powershell

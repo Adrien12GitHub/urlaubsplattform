@@ -92,7 +92,7 @@ beforeAll(async () => {
   db = testDb();
   partners = new MockPartnerGateway({ clock });
   app = await testApp(db, { clock, partners });
-  worker = testOutboxWorker(db, partners, clock);
+  worker = testOutboxWorker(db, partners, { clock });
   for (const persona of ['lena', 'sofia', 'mia', 'mara']) {
     cookies[persona] = await loginAs(app, persona);
   }
@@ -264,10 +264,6 @@ describe('Buchungen über die Outbox (Aufgaben 6 und 7)', () => {
     expect(sofia.bookings[1].ticket).toMatch(/ICE 512 · 4 Plätze/);
     expect(sofia.bookings.every((b: object) => !('amountCents' in b))).toBe(true);
     expect(sofia.history.map((h: { action: string }) => h.action)).toContain('booking.reserved');
-
-    // Zahlungslinks folgen in Scheibe 4: der Auftrag wartet
-    const payment = await db.outboxMessage.findFirstOrThrow({ where: { tripId, type: 'sendPaymentLinks' } });
-    expect(payment.status).toBe('WAITING');
   });
 
   it('ist idempotent: ein weiterer Lauf reserviert nichts doppelt', async () => {

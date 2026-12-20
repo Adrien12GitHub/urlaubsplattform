@@ -1,5 +1,6 @@
 import type { Denial, TripAction, TripFacts } from './trip-policy.ts';
 import type { Actor } from './trip-policy.ts';
+import type { PaymentStatus } from '../payments.ts';
 
 /**
  * Jede Zelle der Rechte-Matrix für Reise · Teilnahme · Terminvorschlag (Scheibe 2) als Testfall:
@@ -7,7 +8,8 @@ import type { Actor } from './trip-policy.ts';
  */
 export type MatrixRole =
   'ORGANIZER' | 'TRAVELER' | 'OUTSIDER' | 'BOOKING_STAFF' | 'BOOKING_LEAD' | 'PLATFORM_AGENT';
-export type Situation = 'voteRunning' | 'voteEnded' | 'planFixed' | 'offerChosen' | 'booked';
+export type Situation =
+  'voteRunning' | 'voteEnded' | 'planFixed' | 'offerChosen' | 'paymentOpen' | 'paymentDeclined' | 'booked';
 
 export interface MatrixCase {
   role: MatrixRole;
@@ -26,16 +28,24 @@ export function actorFor(role: MatrixRole): Actor {
   return { globalRole: null, travelerId: `traveler-${role}` };
 }
 
+const SITUATION_FACTS: Record<
+  Situation,
+  Pick<TripFacts, 'status' | 'offerChosen'> & { payment: PaymentStatus | null }
+> = {
+  voteRunning: { status: 'PLANNING', offerChosen: false, payment: null },
+  voteEnded: { status: 'PLANNING', offerChosen: false, payment: null },
+  planFixed: { status: 'PLAN_FIXED', offerChosen: false, payment: null },
+  offerChosen: { status: 'PLAN_FIXED', offerChosen: true, payment: null },
+  paymentOpen: { status: 'PLAN_FIXED', offerChosen: true, payment: 'OPEN' },
+  paymentDeclined: { status: 'PLAN_FIXED', offerChosen: true, payment: 'DECLINED' },
+  booked: { status: 'BOOKED', offerChosen: true, payment: 'PAID' },
+};
+
 export function tripFor(role: MatrixRole, situation: Situation): TripFacts {
-  const status =
-    situation === 'planFixed' || situation === 'offerChosen'
-      ? 'PLAN_FIXED'
-      : situation === 'booked'
-        ? 'BOOKED'
-        : 'PLANNING';
+  const { status, offerChosen, payment } = SITUATION_FACTS[situation];
   const voteEndsAt = new Date(NOW.getTime() + (situation === 'voteRunning' ? 1 : -1) * 3_600_000);
   const myRole = role === 'ORGANIZER' ? 'ORGANIZER' : role === 'TRAVELER' ? 'TRAVELER' : null;
-  return { status, voteEndsAt, myRole, offerChosen: situation === 'offerChosen' || situation === 'booked' };
+  return { status, voteEndsAt, myRole, offerChosen, myPaymentStatus: myRole ? payment : null };
 }
 
 const STAFF: MatrixRole[] = ['BOOKING_STAFF', 'BOOKING_LEAD'];
@@ -159,6 +169,26 @@ export const MATRIX_CASES: MatrixCase[] = [
   // Sobald gebucht wird, ist die Gruppe fest (A22)
   { role: 'ORGANIZER', action: 'participant.invite', situation: 'offerChosen', expected: 'INVALID_STATE' },
   { role: 'TRAVELER', action: 'participant.leave', situation: 'offerChosen', expected: 'INVALID_STATE' },
+
+  // Zahlung (¹¹): eigener Anteil für alle, bezahlen nur solange offen (A18); wer bezahlt hat, sieht die Organisatorin
+  { role: 'TRAVELER', action: 'payment.readOwn', situation: 'paymentOpen', expected: 'ALLOW' },
+  { role: 'OUTSIDER', action: 'payment.readOwn', situation: 'paymentOpen', expected: 'NOT_FOUND' },
+  { role: 'TRAVELER', action: 'payment.pay', situation: 'paymentOpen', expected: 'ALLOW' },
+  { role: 'ORGANIZER', action: 'payment.pay', situation: 'paymentOpen', expected: 'ALLOW' },
+  { role: 'TRAVELER', action: 'payment.pay', situation: 'offerChosen', expected: 'INVALID_STATE' },
+  { role: 'TRAVELER', action: 'payment.pay', situation: 'paymentDeclined', expected: 'INVALID_STATE' },
+  { role: 'TRAVELER', action: 'payment.pay', situation: 'booked', expected: 'INVALID_STATE' },
+  { role: 'OUTSIDER', action: 'payment.pay', situation: 'paymentOpen', expected: 'NOT_FOUND' },
+  { role: 'ORGANIZER', action: 'payments.readOverview', situation: 'paymentOpen', expected: 'ALLOW' },
+  { role: 'TRAVELER', action: 'payments.readOverview', situation: 'paymentOpen', expected: 'FORBIDDEN' },
+  { role: 'ORGANIZER', action: 'payments.readDetails', situation: 'paymentOpen', expected: 'FORBIDDEN' },
+  { role: 'TRAVELER', action: 'payments.readDetails', situation: 'paymentOpen', expected: 'FORBIDDEN' },
+  ...[...STAFF, 'PLATFORM_AGENT' as const].flatMap((role) => [
+    { role, action: 'payments.readOverview', situation: 'paymentOpen', expected: 'ALLOW' } as MatrixCase,
+    { role, action: 'payments.readDetails', situation: 'paymentOpen', expected: 'ALLOW' } as MatrixCase,
+    // Zahlung anlegen (C¹¹) nur Kund:innen – für sich selbst
+    { role, action: 'payment.pay', situation: 'paymentOpen', expected: 'FORBIDDEN' } as MatrixCase,
+  ]),
 
   // Backoffice und Agent ändern Reise, Teilnahme und Abstimmung nicht; Angebote wählen nur Kund:innen
   ...[...STAFF, 'PLATFORM_AGENT' as const].flatMap((role) =>

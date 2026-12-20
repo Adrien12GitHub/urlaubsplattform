@@ -14,8 +14,17 @@ describe('Konfiguration', () => {
 
   it('verlangt live ein langes SESSION_SECRET', () => {
     expect(() => loadConfig({ ...base, NODE_ENV: 'production' })).toThrow(/mindestens 32 Zeichen/);
-    expect(loadConfig({ ...base, NODE_ENV: 'production', SESSION_SECRET: 'a'.repeat(32) }).NODE_ENV).toBe(
-      'production',
+    const live = { ...base, NODE_ENV: 'production', PAYMENT_WEBHOOK_SECRET: 'w'.repeat(32) };
+    expect(loadConfig({ ...live, SESSION_SECRET: 'a'.repeat(32) }).NODE_ENV).toBe('production');
+  });
+
+  it('verlangt live ein Geheimnis für den Zahlungs-Webhook, lokal ist es optional', () => {
+    const live = { ...base, NODE_ENV: 'production', SESSION_SECRET: 'a'.repeat(32) };
+    expect(() => loadConfig(live)).toThrow(/PAYMENT_WEBHOOK_SECRET/);
+    expect(() => loadConfig({ ...live, PAYMENT_WEBHOOK_SECRET: 'w'.repeat(20) })).toThrow(
+      /PAYMENT_WEBHOOK_SECRET/,
     );
+    expect(loadConfig(base).PAYMENT_WEBHOOK_SECRET).toBeUndefined();
+    expect(loadConfig(base).PUBLIC_URL).toBe('http://localhost:5173');
   });
 });

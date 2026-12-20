@@ -6,6 +6,6 @@ export default defineConfig({
   server: {
     port: 5173,
     // Lokal läuft die API separat; live liefert sie das gebaute Frontend selbst aus (eine Domain, kein CORS).
-    proxy: { '/api': 'http://localhost:3000' },
+    proxy: { '/api': 'http://localhost:3000', '/mock': 'http://localhost:3000' },
   },
 });

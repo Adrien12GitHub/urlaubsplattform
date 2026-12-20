@@ -9,6 +9,7 @@ import { HomePage } from './pages/HomePage.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
 import { NewTripPage } from './pages/NewTripPage.tsx';
 import { OffersPage } from './pages/OffersPage.tsx';
+import { PayPage } from './pages/PayPage.tsx';
 import { TripPage } from './pages/TripPage.tsx';
 import { TripsPage } from './pages/TripsPage.tsx';
 import { VotePage } from './pages/VotePage.tsx';
@@ -55,6 +56,8 @@ export function App() {
           <p role="alert">{t('app.error')}</p>
         ) : (
           <Routes>
+            {/* Zahlseite des simulierten Zahlungsdienstes: ohne Anmeldung, berechtigt ist der Link */}
+            <Route path="/pay/:linkId" element={<PayPage />} />
             <Route path="/login" element={me.data ? <Navigate to="/" replace /> : <LoginPage />} />
             {!me.data && <Route path="*" element={<Navigate to="/login" replace />} />}
             {me.data && me.data.globalRole === null && (

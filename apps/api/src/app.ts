@@ -12,6 +12,10 @@ import { offerRoutes } from './offers/offer-routes.ts';
 import { OfferService } from './offers/offer-service.ts';
 import { MockPartnerGateway, type PartnerGateway } from './partners/partner-gateway.ts';
 import { TripService } from './trips/trip-service.ts';
+import type { MockPaymentProvider } from './payments/mock-payment-provider.ts';
+import { mockPaymentRoutes } from './payments/mock-payment-routes.ts';
+import { paymentRoutes } from './payments/payment-routes.ts';
+import { PaymentService } from './payments/payment-service.ts';
 
 export interface AppOptions {
   db: Db;
@@ -23,6 +27,10 @@ export interface AppOptions {
   processRunner: ProcessRunner;
   /** Unterkunfts- und Bahnpartner; ohne Angabe die Simulation ohne Fehler */
   partners?: PartnerGateway;
+  /** Simulierter Zahlungsdienst; seine Schnittstelle (Zahlseite) liefert die App mit aus */
+  paymentProvider: MockPaymentProvider;
+  /** Geteiltes Geheimnis für den Zahlungs-Webhook */
+  webhookSecret: string;
   /** Für Tests: feste Uhrzeit */
   clock?: () => Date;
 }
@@ -59,6 +67,16 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     ...(options.clock && { clock: options.clock }),
   });
   await app.register(offerRoutes, { db: options.db, offers });
+  const payments = new PaymentService({
+    db: options.db,
+    runner: options.processRunner,
+    ...(options.clock && { clock: options.clock }),
+  });
+  await app.register(paymentRoutes, { payments, webhookSecret: options.webhookSecret });
+  await app.register(mockPaymentRoutes, {
+    provider: options.paymentProvider,
+    webhookSecret: options.webhookSecret,
+  });
 
   if (options.webDistDir && fs.existsSync(options.webDistDir)) {
     await app.register(fastifyStatic, { root: options.webDistDir, wildcard: false });

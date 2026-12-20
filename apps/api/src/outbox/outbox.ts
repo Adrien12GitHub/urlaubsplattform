@@ -45,7 +45,7 @@ export function backoffMs(attempts: number): number {
 /**
  * Arbeitet fällige Outbox-Aufträge ab: Auftrag beanspruchen (optimistisch über `attempts`), Handler ausführen,
  * Ergebnis speichern. Nach MAX_ATTEMPTS Fehlversuchen ist der Auftrag „Fehlgeschlagen“ und steht im AuditLog.
- * Aufträge ohne Handler (z. B. Zahlungslinks bis Scheibe 4) bleiben wartend.
+ * Aufträge ohne Handler (z. B. „Treffpunkt an alle senden“, bis er umgesetzt ist) bleiben wartend.
  */
 export class OutboxWorker {
   readonly #db: Db;

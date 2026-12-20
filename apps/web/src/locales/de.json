@@ -113,7 +113,6 @@
     "confirmDelete": "Reise wirklich löschen? Das lässt sich nicht rückgängig machen.",
     "compareOffers": "Angebote vergleichen",
     "organizerComparing": "Die Organisation vergleicht gerade die Angebote.",
-    "paymentComing": "Die Zahlungslinks verschicken wir in der nächsten Ausbaustufe.",
     "ourTrip": "Eure Reise"
   },
   "history": {
@@ -150,10 +149,17 @@
     },
     "booking": {
       "reserved": "{{name}} hat reserviert.",
-      "failed": "{{name}} konnte nicht reservieren."
+      "failed": "{{name}} konnte nicht reservieren.",
+      "confirmed": "{{name}} hat die Buchung bestätigt."
     },
     "outbox": {
       "failed": "Ein Auftrag an einen Partner ist endgültig fehlgeschlagen."
+    },
+    "payment": {
+      "linksSent": "Die Zahlungslinks sind verschickt."
+    },
+    "payments": {
+      "allPaid": "Alle Anteile sind bezahlt."
     }
   },
   "vote": {
@@ -225,7 +231,8 @@
     "offerSoldOut": "Dieses Angebot ist leider ausgebucht. Die Liste ist aktualisiert.",
     "offerOutdated": "Die Gruppe hat sich geändert. Wir haben die Preise neu berechnet.",
     "offerOverBudget": "Dieses Angebot liegt über dem Budget.",
-    "budgetNotHigher": "Das neue Budget muss höher sein als das bisherige."
+    "budgetNotHigher": "Das neue Budget muss höher sein als das bisherige.",
+    "paymentLinkUsed": "Dieser Zahlungslink ist nicht mehr gültig."
   },
   "offers": {
     "title": "Angebote vergleichen",
@@ -264,5 +271,41 @@
     },
     "until": "bis {{date}}",
     "requested": "Angefragt …"
+  },
+  "payments": {
+    "title": "Zahlung",
+    "myShare": "Dein Anteil",
+    "linksComing": "Die Zahlungslinks werden gerade verschickt …",
+    "payNow": "Jetzt bezahlen ({{amount}})",
+    "checking": "Deine Zahlung wird geprüft …",
+    "declinedHint": "Deine Zahlung wurde abgelehnt. Wir melden uns mit einem neuen Zahlungslink.",
+    "waitingForOthers": "Du hast bezahlt. Wir warten auf die anderen.",
+    "whoPaid": "Wer hat bezahlt ({{paid}} von {{total}})"
+  },
+  "paymentStatus": {
+    "OPEN": "Offen",
+    "PAID": "Bezahlt",
+    "DECLINED": "Abgelehnt"
+  },
+  "paymentMethods": {
+    "CARD": "Karte",
+    "PAYPAL": "PayPal",
+    "TRANSFER": "Überweisung"
+  },
+  "pay": {
+    "testMode": "Testmodus: Simulierter Zahlungsdienst – es wird kein echtes Geld bewegt.",
+    "title": "Bezahlen",
+    "notFound": "Diesen Zahlungslink gibt es nicht.",
+    "used": "Dieser Zahlungslink ist nicht mehr gültig.",
+    "method": "Zahlart",
+    "testCard": "Testkarte",
+    "cards": {
+      "success": "{{number}} (wird angenommen)",
+      "decline": "{{number}} (wird abgelehnt)"
+    },
+    "submit": "{{amount}} bezahlen",
+    "succeeded": "Zahlung erfolgreich",
+    "declined": "Zahlung abgelehnt",
+    "back": "Zurück zur Reise"
   }
 }

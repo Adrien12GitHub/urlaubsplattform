@@ -39,11 +39,14 @@ model Traveler {
   name           String
   email          String          @unique
   language       Language        @default(de)
+  /// Testmerkmal für den Zahlungs-Mock: Kartenzahlungen werden abgelehnt (Sofía im Seed, docs/07-systeme.md)
+  declinesCards  Boolean         @default(false) @map("test_declines_cards")
   createdAt      DateTime        @default(now()) @map("created_at")
   account        UserAccount?
   participations Participation[]
   proposals      DateProposal[]
   votes          Vote[]
+  payments       Payment[]
 
   @@map("traveler")
 }
@@ -102,6 +105,7 @@ model Trip {
   offers               Offer[]
   bookings             Booking[]
   outboxMessages       OutboxMessage[]
+  payments             Payment[]
 
   @@map("trip")
 }
@@ -276,4 +280,59 @@ model OutboxMessage {
 
   @@index([status, nextAttemptAt])
   @@map("outbox_message")
+}
+
+enum PaymentStatus {
+  OPEN
+  PAID
+  DECLINED
+}
+
+enum PaymentMethod {
+  CARD
+  PAYPAL
+  TRANSFER
+}
+
+/// Zahlung je Anteil (personenbezogen). Kartendaten speichert die App nie – nur Ergebnis und Zahlart.
+model Payment {
+  id             String         @id @default(uuid()) @db.Uuid
+  tripId         String         @map("trip_id") @db.Uuid
+  travelerId     String         @map("traveler_id") @db.Uuid
+  amountCents    Int            @map("amount_cents")
+  status         PaymentStatus  @default(OPEN)
+  method         PaymentMethod?
+  /// aktueller Zahlungslink beim Zahlungsdienstleister; ein neuer Link ersetzt ihn (A4)
+  providerLinkId String?        @unique @map("provider_link_id")
+  linkUrl        String?        @map("link_url")
+  linkSentAt     DateTime?      @map("link_sent_at")
+  paidAt         DateTime?      @map("paid_at")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+  trip           Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  traveler       Traveler       @relation(fields: [travelerId], references: [id])
+
+  @@unique([tripId, travelerId])
+  @@map("payment")
+}
+
+enum MockPaymentLinkStatus {
+  OPEN
+  COMPLETED
+}
+
+/// Eigener Speicher des simulierten Zahlungsdienstleisters (Fremdsystem) – nicht Teil des Fachmodells.
+model MockPaymentLink {
+  id          String                @id
+  /// Referenz des Händlers = unsere Zahlungs-ID
+  reference   String                @db.Uuid
+  amountCents Int                   @map("amount_cents")
+  description String
+  language    Language
+  declineCard Boolean               @map("decline_card")
+  returnUrl   String                @map("return_url")
+  status      MockPaymentLinkStatus @default(OPEN)
+  createdAt   DateTime              @default(now()) @map("created_at")
+
+  @@map("mock_payment_link")
 }

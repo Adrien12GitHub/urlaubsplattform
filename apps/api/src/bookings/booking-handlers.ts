@@ -1,4 +1,4 @@
-import type { ServiceKind } from '@urlaub/domain';
+import { bookingStatusMachine, type ServiceKind } from '@urlaub/domain';
 import { appendAudit } from '../audit/audit-log.ts';
 import type { Db } from '../db.ts';
 import type { OutboxHandler, OutboxJob } from '../outbox/outbox.ts';
@@ -84,5 +84,43 @@ export function createBookingHandlers(options: {
       });
     };
 
-  return { reserveAccommodation: reserve('ACCOMMODATION'), reserveTrainTickets: reserve('RAIL') };
+  /** Service-Aufgabe „Buchungen bestätigen“ nach vollständiger Zahlung: Reserviert → Bestätigt (A6) */
+  const confirmBookings: OutboxHandler = async (job: OutboxJob) => {
+    if (!job.tripId) throw new Error('Auftrag ohne Reise');
+    const reserved = await db.booking.findMany({
+      where: { tripId: job.tripId, status: 'RESERVED' },
+      include: { partner: true },
+    });
+    for (const booking of reserved) {
+      if (!booking.partnerReference) throw new Error('Reservierung ohne Referenz');
+      await partners.confirm({
+        partnerName: booking.partner.name,
+        kind: booking.kind,
+        reference: booking.partnerReference,
+      });
+      await db.$transaction(async (tx) => {
+        const { count } = await tx.booking.updateMany({
+          where: { id: booking.id, status: 'RESERVED' },
+          data: { status: bookingStatusMachine.transition('RESERVED', 'CONFIRMED') },
+        });
+        if (count === 0) return;
+        await appendAudit(tx, {
+          tripId: booking.tripId,
+          actor: { accountId: null, displayName: 'Plattform' },
+          actorRole: 'PLATFORM',
+          action: 'booking.confirmed',
+          entityType: 'Booking',
+          entityId: booking.id,
+          details: { kind: booking.kind, partner: booking.partner.name },
+          idempotencyKey: `${job.idempotencyKey}:${booking.id}`,
+        });
+      });
+    }
+  };
+
+  return {
+    reserveAccommodation: reserve('ACCOMMODATION'),
+    reserveTrainTickets: reserve('RAIL'),
+    confirmBookings,
+  };
 }

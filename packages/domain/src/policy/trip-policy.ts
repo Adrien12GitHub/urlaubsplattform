@@ -1,3 +1,4 @@
+import type { PaymentStatus } from '../payments.ts';
 import type { GlobalRole, ParticipationRole } from '../roles.ts';
 import type { TripStatus } from '../trip-status.ts';
 import { isVoteRunning } from '../voting.ts';
@@ -18,6 +19,8 @@ export interface TripFacts {
   myRole: ParticipationRole | null;
   /** Ein Angebot ist gewählt – ab dann laufen Buchungen für genau diese Gruppe (A22) */
   offerChosen: boolean;
+  /** Status des eigenen Anteils; null = keine Zahlung (noch keine Links verschickt oder keine Teilnahme) */
+  myPaymentStatus: PaymentStatus | null;
 }
 
 export type TripAction =
@@ -38,7 +41,11 @@ export type TripAction =
   | 'offers.refresh'
   | 'offer.choose'
   | 'budget.raise'
-  | 'bookings.readAmounts';
+  | 'bookings.readAmounts'
+  | 'payment.readOwn'
+  | 'payment.pay'
+  | 'payments.readOverview'
+  | 'payments.readDetails';
 
 /**
  * NOT_FOUND → 404 (fremde Reise; verrät keine Existenz, Fußnote ²) · FORBIDDEN → 403 (Rolle fehlt) ·
@@ -82,6 +89,9 @@ export function decideTrip(
       case 'trip.read':
       case 'offers.read':
       case 'bookings.readAmounts':
+      case 'payments.readOverview':
+      case 'payments.readDetails':
+        // Zahlung: R für Backoffice und Agent – inklusive Zahlart und Betrag, um Probleme zu klären
         return ALLOW;
       case 'proposals.read':
         return isAgent ? ALLOW : deny('FORBIDDEN');
@@ -135,5 +145,15 @@ export function decideTrip(
     case 'budget.raise':
       // Aufgabe 5 und Gateway „Preislich in Ordnung?“ gehören der Organisatorin (A9).
       return isOrganizer ? when(comparingOffers(trip)) : deny('FORBIDDEN');
+    case 'payment.readOwn':
+      return ALLOW;
+    case 'payment.pay':
+      // Eigenen Anteil bezahlen, solange er offen ist – unabhängig vom Reisestatus (A18).
+      return when(trip.myPaymentStatus === 'OPEN');
+    case 'payments.readOverview':
+      // Organisator/in sieht, wer bezahlt hat – ohne Zahlungsdetails (¹¹).
+      return isOrganizer ? ALLOW : deny('FORBIDDEN');
+    case 'payments.readDetails':
+      return deny('FORBIDDEN');
   }
 }

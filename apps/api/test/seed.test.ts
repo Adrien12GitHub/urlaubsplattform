@@ -1,9 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Db } from '../src/db.ts';
-import { loadProcessModel } from '../src/process/process-model.ts';
-import { ProcessRunner } from '../src/process/process-runner.ts';
+import type { ProcessRunner } from '../src/process/process-runner.ts';
 import { firstFridayAhead, SEED_TRIP_TITLE, seedWeekendHamburg } from '../src/seed/weekend-hamburg.ts';
-import { testDb } from './helpers.ts';
+import { testDb, testRunner } from './helpers.ts';
 
 let db: Db;
 let runner: ProcessRunner;
@@ -11,7 +10,7 @@ const NOW = new Date('2026-12-20T10:00:00Z');
 
 beforeAll(async () => {
   db = testDb();
-  runner = new ProcessRunner({ db, model: await loadProcessModel() });
+  runner = await testRunner(db);
 });
 
 afterAll(async () => {

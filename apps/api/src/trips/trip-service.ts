@@ -12,8 +12,7 @@ import {
   PLANNING_TASK_IDS,
   tallyProposals,
   todayIso,
-  TRIP_STATUS_MILESTONE,
-  tripStatusMachine,
+  type TripAction,
   type CurrentStep,
   type DateRange,
   type ParticipationRole,
@@ -23,10 +22,16 @@ import {
 import { appendAudit } from '../audit/audit-log.ts';
 import type { RequestActor } from '../auth/actor.ts';
 import type { Db } from '../db.ts';
-import type { Prisma } from '../generated/prisma/client.ts';
 import { HttpError, InputError } from '../http-error.ts';
 import { ProcessConflictError, type ProcessRunner } from '../process/process-runner.ts';
 import { toOfferView, type OfferView } from '../offers/offer-view.ts';
+import {
+  toOverview,
+  toOwnPayment,
+  type OwnPaymentView,
+  type PaymentOverviewEntry,
+} from '../payments/payment-view.ts';
+import { applyMilestones } from './milestones.ts';
 import { actorRef, assertAllowed, TripAccess, toFacts } from './trip-access.ts';
 
 export interface TripSummary {
@@ -71,6 +76,10 @@ export interface TripDetail extends Omit<TripSummary, 'myRole'> {
   /** Gewähltes Angebot – sehen alle Teilnehmenden (Fußnote ⁸) */
   chosenOffer: OfferView | null;
   bookings: BookingView[];
+  /** Eigener Anteil (alle Teilnehmenden, ¹¹); null vor dem Versand der Zahlungslinks */
+  myPayment: OwnPaymentView | null;
+  /** Wer hat bezahlt – Organisator/in und Backoffice; sonst null */
+  payments: PaymentOverviewEntry[] | null;
   /** Komfort für die Oberfläche – geschützt wird ausschließlich serverseitig */
   can: Record<(typeof UI_ACTIONS)[number], boolean>;
   history: HistoryEntry[];
@@ -100,6 +109,7 @@ const UI_ACTIONS = [
   'offers.read',
   'offer.choose',
   'budget.raise',
+  'payment.pay',
 ] as const;
 
 /**
@@ -123,12 +133,13 @@ const CUSTOMER_HISTORY_ACTIONS = new Set([
   'budget.raised',
   'booking.reserved',
   'booking.failed',
+  'booking.confirmed',
+  'payment.linksSent',
+  'payments.allPaid',
 ]);
 
 const HISTORY_LIMIT = 30;
 const MIN_PARTICIPANTS = 2;
-
-type Tx = Prisma.TransactionClient;
 
 const toIso = (date: Date): string => date.toISOString().slice(0, 10);
 const fromIso = (iso: string): Date => new Date(`${iso}T00:00:00Z`);
@@ -245,6 +256,7 @@ export class TripService {
           include: { accommodationPartner: true, trainPartner: true },
         },
         bookings: { include: { partner: { select: { name: true } } }, orderBy: { kind: 'asc' } },
+        payments: { include: { traveler: { select: { name: true } } } },
       },
     });
     const instance = await this.#db.processInstance.findUnique({ where: { businessKey: tripId } });
@@ -266,6 +278,8 @@ export class TripService {
       : null;
 
     const canSeeAmounts = decideTrip('bookings.readAmounts', actor, facts, { now }).allowed;
+    const allowed = (action: TripAction) => decideTrip(action, actor, facts, { now }).allowed;
+    const myPayment = record.payments.find((p) => p.travelerId === actor.travelerId);
     const can = Object.fromEntries(
       UI_ACTIONS.map((action) => [action, decideTrip(action, actor, facts, { now }).allowed]),
     ) as TripDetail['can'];
@@ -311,6 +325,12 @@ export class TripService {
         ticket: booking.ticket,
         ...(canSeeAmounts && { amountCents: booking.amountCents }),
       })),
+      myPayment:
+        myPayment && allowed('payment.readOwn') ? toOwnPayment(myPayment, allowed('payment.pay')) : null,
+      payments:
+        record.payments.length > 0 && allowed('payments.readOverview')
+          ? toOverview(record.payments, actor.travelerId, allowed('payments.readDetails'))
+          : null,
       can,
       history: record.auditEntries.map((entry) => ({
         at: entry.createdAt.toISOString(),
@@ -562,29 +582,4 @@ export class TripService {
 
 function planningTasks() {
   return PLANNING_TASK_IDS.map((elementId) => ({ kind: 'task' as const, elementId }));
-}
-
-/**
- * Meilensteine aus der Engine setzen den Reisestatus – ausschließlich über den Statusautomaten der Domäne.
- * Die Bedingung auf den alten Status schützt vor gleichzeitigen Änderungen.
- */
-async function applyMilestones(tx: Tx, tripId: string, from: TripStatus, passed: readonly string[]) {
-  let status = from;
-  for (const elementId of passed) {
-    const target = TRIP_STATUS_MILESTONE[elementId];
-    if (!target) continue;
-    const next = tripStatusMachine.transition(status, target);
-    const { count } = await tx.trip.updateMany({ where: { id: tripId, status }, data: { status: next } });
-    if (count === 0) throw new ProcessConflictError();
-    await appendAudit(tx, {
-      tripId,
-      actor: { accountId: null, displayName: 'Plattform' },
-      actorRole: 'PLATFORM',
-      action: 'trip.statusChanged',
-      entityType: 'Trip',
-      entityId: tripId,
-      details: { from: status, to: next, milestone: elementId },
-    });
-    status = next;
-  }
 }

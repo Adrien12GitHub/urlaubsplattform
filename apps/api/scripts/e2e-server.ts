@@ -27,4 +27,7 @@ try {
 
 process.env['DATABASE_URL'] = e2eUrl.toString();
 process.env['PORT'] = process.env['E2E_PORT'] ?? E2E_PORT;
+process.env['PUBLIC_URL'] = `http://localhost:${process.env['PORT']}`;
+// E2E hängt nicht davon ab, ob Mailpit läuft: E-Mails bleiben im Postausgang.
+delete process.env['SMTP_URL'];
 await import('../src/server.ts');

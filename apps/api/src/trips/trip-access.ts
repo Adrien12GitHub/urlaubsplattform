@@ -3,6 +3,7 @@ import {
   type ActionContext,
   type Decision,
   type ParticipationRole,
+  type PaymentStatus,
   type TripAction,
   type TripFacts,
   type TripStatus,
@@ -19,6 +20,7 @@ export interface LoadedTrip {
   myRole: ParticipationRole | null;
   myParticipationId: string | null;
   offerChosen: boolean;
+  myPaymentStatus: PaymentStatus | null;
 }
 
 const DENIAL_STATUS = { NOT_FOUND: 404, FORBIDDEN: 403, INVALID_STATE: 409 } as const;
@@ -42,6 +44,7 @@ export function toFacts(trip: LoadedTrip): TripFacts {
     voteEndsAt: trip.voteEndsAt,
     myRole: trip.myRole,
     offerChosen: trip.offerChosen,
+    myPaymentStatus: trip.myPaymentStatus,
   };
 }
 
@@ -76,6 +79,9 @@ export class TripAccess {
           ? { where: { travelerId: actor.travelerId }, select: { id: true, role: true } }
           : { where: { id: { in: [] } }, select: { id: true, role: true } },
         offers: { where: { chosenAt: { not: null } }, select: { id: true }, take: 1 },
+        payments: actor.travelerId
+          ? { where: { travelerId: actor.travelerId }, select: { status: true } }
+          : { where: { id: { in: [] } }, select: { status: true } },
       },
     });
     if (!trip) throw new HttpError(404, 'Reise nicht gefunden');
@@ -87,6 +93,7 @@ export class TripAccess {
       myRole: mine?.role ?? null,
       myParticipationId: mine?.id ?? null,
       offerChosen: trip.offers.length > 0,
+      myPaymentStatus: trip.payments[0]?.status ?? null,
     };
     assertAllowed(this.decide('trip.read', actor, loaded));
     return loaded;

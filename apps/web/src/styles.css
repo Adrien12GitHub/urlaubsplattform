@@ -646,3 +646,30 @@ legend {
 .bookings .hint {
   margin-top: 0.15rem;
 }
+
+/* Zahlung */
+.payment-status.payment-paid {
+  color: #1b5e20;
+}
+
+.payment-status.payment-declined {
+  color: var(--error);
+  font-weight: 600;
+}
+
+.test-banner {
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px dashed var(--navy);
+  border-radius: 0.5rem;
+  background: #fff8e1;
+}
+
+.pay-page form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.pay-page form p {
+  margin: 0;
+}

@@ -113,7 +113,6 @@
     "confirmDelete": "Really delete the trip? This cannot be undone.",
     "compareOffers": "Compare offers",
     "organizerComparing": "The organiser is comparing offers right now.",
-    "paymentComing": "Payment links will be sent in the next release.",
     "ourTrip": "Your trip"
   },
   "history": {
@@ -150,10 +149,17 @@
     },
     "booking": {
       "reserved": "{{name}} confirmed the reservation.",
-      "failed": "{{name}} could not reserve."
+      "failed": "{{name}} could not reserve.",
+      "confirmed": "{{name}} confirmed the booking."
     },
     "outbox": {
       "failed": "A partner request failed permanently."
+    },
+    "payment": {
+      "linksSent": "Payment links have been sent."
+    },
+    "payments": {
+      "allPaid": "All shares have been paid."
     }
   },
   "vote": {
@@ -225,7 +231,8 @@
     "offerSoldOut": "Sorry, this offer is sold out. The list is updated.",
     "offerOutdated": "The group has changed. We recalculated the prices.",
     "offerOverBudget": "This offer is over budget.",
-    "budgetNotHigher": "The new budget must be higher than the current one."
+    "budgetNotHigher": "The new budget must be higher than the current one.",
+    "paymentLinkUsed": "This payment link is no longer valid."
   },
   "offers": {
     "title": "Compare offers",
@@ -264,5 +271,41 @@
     },
     "until": "until {{date}}",
     "requested": "Requested …"
+  },
+  "payments": {
+    "title": "Payment",
+    "myShare": "Your share",
+    "linksComing": "Payment links are on their way …",
+    "payNow": "Pay now ({{amount}})",
+    "checking": "Your payment is being checked …",
+    "declinedHint": "Your payment was declined. We will get back to you with a new payment link.",
+    "waitingForOthers": "You have paid. We are waiting for the others.",
+    "whoPaid": "Who has paid ({{paid}} of {{total}})"
+  },
+  "paymentStatus": {
+    "OPEN": "Open",
+    "PAID": "Paid",
+    "DECLINED": "Payment declined"
+  },
+  "paymentMethods": {
+    "CARD": "Card",
+    "PAYPAL": "PayPal",
+    "TRANSFER": "Bank transfer"
+  },
+  "pay": {
+    "testMode": "Test mode: simulated payment service – no real money is moved.",
+    "title": "Pay",
+    "notFound": "This payment link does not exist.",
+    "used": "This payment link is no longer valid.",
+    "method": "Payment method",
+    "testCard": "Test card",
+    "cards": {
+      "success": "{{number}} (accepted)",
+      "decline": "{{number}} (declined)"
+    },
+    "submit": "Pay {{amount}}",
+    "succeeded": "Payment successful",
+    "declined": "Payment declined",
+    "back": "Back to the trip"
   }
 }

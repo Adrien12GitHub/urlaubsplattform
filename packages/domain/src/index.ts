@@ -8,3 +8,4 @@ export * from './policy/trip-policy.ts';
 export * from './process-steps.ts';
 export * from './offers.ts';
 export * from './booking-status.ts';
+export * from './payments.ts';

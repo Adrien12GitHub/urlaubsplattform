@@ -3,8 +3,11 @@ import { buildApp } from './app.ts';
 import { loadConfig } from './config.ts';
 import { createDb } from './db.ts';
 import { loadProcessModel } from './process/process-model.ts';
-import { createBookingHandlers } from './bookings/booking-handlers.ts';
+import { createMailer } from './notifications/mailer.ts';
+import { createOutboxHandlers } from './outbox/handlers.ts';
 import { OutboxWorker, startOutboxWorker } from './outbox/outbox.ts';
+import { MockPaymentProvider, parsePaymentFaults } from './payments/mock-payment-provider.ts';
+import { webhookSecretOrRandom } from './payments/webhook-signature.ts';
 import { MockPartnerGateway, parsePartnerFaults } from './partners/partner-gateway.ts';
 import { createProcessRunner } from './process/create-runner.ts';
 import { startTimerJob } from './process/timer-job.ts';
@@ -14,6 +17,12 @@ const db = createDb(config.DATABASE_URL);
 // Fehlerhaftes BPMN soll den Start verhindern, nicht erst die erste Reise.
 const processRunner = createProcessRunner(db, await loadProcessModel());
 const partners = new MockPartnerGateway({ faults: parsePartnerFaults(config.MOCK_PARTNER_FAULTS) });
+const paymentProvider = new MockPaymentProvider({
+  db,
+  publicUrl: config.PUBLIC_URL,
+  faults: parsePaymentFaults(config.MOCK_PAYMENT_FAULTS),
+});
+const webhookSecret = webhookSecretOrRandom(config.PAYMENT_WEBHOOK_SECRET);
 
 const app = await buildApp({
   db,
@@ -23,11 +32,22 @@ const app = await buildApp({
   logger: true,
   processRunner,
   partners,
+  paymentProvider,
+  webhookSecret,
 });
 
 const stopTimerJob = startTimerJob(processRunner, app.log);
 const stopOutboxWorker = startOutboxWorker(
-  new OutboxWorker({ db, handlers: createBookingHandlers({ db, partners }) }),
+  new OutboxWorker({
+    db,
+    handlers: createOutboxHandlers({
+      db,
+      partners,
+      payments: paymentProvider,
+      mailer: createMailer(config.SMTP_URL),
+      publicUrl: config.PUBLIC_URL,
+    }),
+  }),
   app.log,
 );
 
