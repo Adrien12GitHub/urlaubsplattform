@@ -1,6 +1,6 @@
 # ADR 0003 · Ergebnis des Probelaufs (Spike) mit bpmn-engine
 
-- **Status:** Vorgeschlagen – Entscheidung durch Adrien offen
+- **Status:** Angenommen am 2026-12-20 durch Adrien (Option A′)
 - **Datum:** 2026-12-20
 - **Bezug:** ADR 0001 (Option A mit Spike, Fallback Option B)
 
@@ -25,6 +25,9 @@ Getestet mit `bpmn-engine` 26.0.6, `bpmn-elements` 18.1.2, `bpmn-moddle` 10.4.0,
 | 9   | Gleiches Muster als **eingebetteter Teilprozess**: Fehler wird nur gefangen, wenn er _sofort_ oder nach einem Timer entsteht – **nicht**, wenn er durch ein Signal von außen (Nachricht, Benutzeraufgabe) ausgelöst wird | ✗        | –                                                                                                  |
 | 10  | Unterbrechendes **angeheftetes Nachrichtenereignis** an der **Aufruf-Aktivität** führt zu Aufgabe 10, die Aufruf-Aktivität bleibt aber als „Zombie“ aktiv – der Prozess endet nie                                        | ✗        | –                                                                                                  |
 | 11  | Unterbrechende **angeheftete Nachrichten- und Timer-Ereignisse** an einem **eingebetteten Teilprozess**                                                                                                                  | ✓        | Happy Path und Fehlerpfad, Neustart vor jedem Schritt, Prozess endet sauber                        |
+| 12  | Aufruf-Aktivität behalten, Fehler **per API** an sie melden: das Fehlerereignis fängt, Aufgabe 10 folgt – der aufgerufene Prozess läuft aber weiter („Zombie“), die Reise endet nie                                      | ✗        | –                                                                                                  |
+| 13  | `engine.stop()` kehrt bei einer bereits beendeten Engine nie zurück                                                                                                                                                      | ✗        | nur laufende Engines stoppen                                                                       |
+| 14  | Die Engine listet nur die oberste Ebene als wartend                                                                                                                                                                      | –        | Warte-Ereignisse in Teilprozessen über Engine-Ereignisse verfolgen                                 |
 
 ## Optionen
 
@@ -44,4 +47,17 @@ abhängig von einer Ein-Personen-Bibliothek. Nicht empfohlen.
 
 ## Entscheidung
 
-Offen – Empfehlung **A′**.
+**A′.** „Zahlung abwickeln“ ist ein eingebetteter Teilprozess; die Ausnahme hängt als zwei unterbrechende Ereignisse
+daran (Nachricht „Supportfall eröffnet“, Timer 48 Std.) und führt zu Aufgabe 10. Das Fehlerereignis `Error_ZahlungGescheitert`
+und der separate Prozess entfallen.
+
+## Konsequenzen
+
+- Das BPMN bleibt die einzige Quelle: `apps/api/src/process/process-model.ts` lädt `docs/03-prozessmodell.bpmn` direkt.
+- `ProcessRunner` arbeitet zustandslos je Anfrage (wiederherstellen → genau ein Ereignis → speichern mit optimistischer
+  Sperre). Service-/Sendeaufgaben erzeugen nur Aufträge, die in derselben Transaktion gespeichert werden (Outbox).
+- Fristen: Spalte `timer_due_at`; ein Job setzt fällige Instanzen jede Minute und beim Start fort. Abgelaufene Timer
+  feuern beim Fortsetzen sofort (gespeichertes Ablaufdatum bleibt erhalten).
+- Abweichung von v0.3 ist in `03-prozessmodell.md` („Abweichungen“) für die Präsentation begründet.
+- Tests: `apps/api/test/process-runner.test.ts` (Happy Path, Gateway „Nein“, Supportfall, Frist, Neustart nach jedem
+  Schritt, nicht aktive Schritte, veraltete Version, gleichzeitige Anfragen).

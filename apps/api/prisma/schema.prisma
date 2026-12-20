@@ -58,7 +58,10 @@ model ProcessInstance {
   completed   Boolean  @default(false)
   /// Optimistische Sperre: verhindert, dass zwei Anfragen denselben Zustand überschreiben
   version     Int      @default(0)
+  /// Nächster fälliger Timer (z. B. 48-Std.-Frist). Ein Job setzt fällige Instanzen fort – auch nach Neustart.
+  timerDueAt  DateTime? @map("timer_due_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
 
+  @@index([timerDueAt])
   @@map("process_instance")
 }

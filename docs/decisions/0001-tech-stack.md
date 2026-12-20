@@ -92,7 +92,7 @@ das im Fach Business Process Modelling zentral für die Bewertung ist.
 | Validierung  | Zod (geteilt zwischen web und api)                                | ein Schema für Formulare und API                                                                                                                                                   |
 | ORM          | **Prisma 7.x, Version fest gepinnt** (statt Drizzle)              | deklaratives Schema + Migrationen + Studio sind gut erklärbar; Prisma 8 ist noch RC, `latest` auf npm zeigte zeitweise auf den RC → exakt pinnen. Drizzle ist noch 0.x (1.0 im RC) |
 | DB           | PostgreSQL 17 (lokal Docker, live Neon Free)                      |                                                                                                                                                                                    |
-| Prozess      | `bpmn-engine` 25.x + `bpmn-js` (Anzeige)                          | siehe oben                                                                                                                                                                         |
+| Prozess      | `bpmn-engine` 26.0.6 + `bpmn-js` (Anzeige)                        | siehe oben; Ergebnis des Spikes in ADR 0003                                                                                                                                        |
 | Echtzeit     | **Server-Sent Events**                                            | Server→Client reicht (Aktionen laufen über REST), funktioniert über normales HTTPS/Proxies, einfacher als WebSocket                                                                |
 | Auth         | Persona-Login, Session-Cookie (httpOnly, SameSite=Lax)            | keine Registrierung nötig; Cookie statt JWT im localStorage (XSS-sicherer, SSE-kompatibel)                                                                                         |
 | Frontend     | React + Vite, React Router, TanStack Query, i18next               | Query-Cache wird per SSE-Event invalidiert                                                                                                                                         |
@@ -108,6 +108,19 @@ das im Fach Business Process Modelling zentral für die Bewertung ist.
 - **Neon Free PostgreSQL:** läuft nicht nach 90 Tagen ab (anders als Render-Postgres-Free).
 - Einschränkung: Render Free legt den Dienst nach ca. 15 Min. Inaktivität schlafen; der erste Aufruf dauert ca. 1 Min.
   → vor Präsentation/Abgabe einmal aufrufen; im README dokumentieren.
+
+### Umsetzung im Gerüst (Scheibe 1, 2026-12-20)
+
+Beim Gerüst gegen npm geprüft; Abweichungen vom Plan oben:
+
+| Punkt          | Umsetzung                                                                                                         | Grund                                                                                   |
+| -------------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| TypeScript     | **6.0.3** statt 7                                                                                                 | `typescript-eslint` 8.76 unterstützt TypeScript < 6.1; ohne Lint keine Qualitätsprüfung |
+| `bpmn-engine`  | **26.0.6** statt 25.x                                                                                             | aktuelle stabile Version; Peer-Pakete (`bpmn-elements`, `bpmn-moddle` …) exakt gepinnt  |
+| Ausführung     | `tsx` auch im Live-Betrieb, kein Build-Schritt für die API                                                        | weniger bewegliche Teile; das Domain-Paket wird als TypeScript-Quelle eingebunden       |
+| Session        | zustandsloses, signiertes Cookie (`<accountId>.<Zeitstempel>`), 12 Std., Konto wird je Anfrage aus der DB gelesen | keine Session-Tabelle nötig; Abmelden/Sperren wirkt trotzdem sofort                     |
+| Prozess-Engine | zustandslos je Anfrage: wiederherstellen → ein Ereignis → speichern (optimistische Sperre), Timer-Job für Fristen | übersteht Neustarts und das Einschlafen des Free-Servers (ADR 0003)                     |
+| Logs           | Request-Logs nur mit Methode und Pfad (keine IP, keine Query-Parameter)                                           | keine personenbezogenen Daten in Logs                                                   |
 
 ## 5 · Konsequenzen
 
