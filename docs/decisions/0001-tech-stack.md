@@ -16,13 +16,13 @@ Wir bauen eine Web-App für den Prozess „Urlaubsreise über die Plattform plan
 
 ### Lokale Umgebung (geprüft am 2026-12-20)
 
-| Werkzeug | Gefunden | Bewertung |
-|---|---|---|
-| Node.js | v24.16.0 | LTS-Linie (seit 2026-10 Maintenance-LTS, unterstützt bis 2028-04) – ausreichend |
-| Git | 2.45.1 | ok |
-| Docker | 29.1.2 | ok (Docker Desktop, WSL 2) |
-| pnpm | 12.30.1 (nachinstalliert per `npm install -g pnpm`) | ok |
-| Java | 21.0.5 LTS | nur für Option C relevant |
+| Werkzeug | Gefunden                                            | Bewertung                                                                       |
+| -------- | --------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Node.js  | v24.16.0                                            | LTS-Linie (seit 2026-10 Maintenance-LTS, unterstützt bis 2028-04) – ausreichend |
+| Git      | 2.45.1                                              | ok                                                                              |
+| Docker   | 29.1.2                                              | ok (Docker Desktop, WSL 2)                                                      |
+| pnpm     | 12.30.1 (nachinstalliert per `npm install -g pnpm`) | ok                                                                              |
+| Java     | 21.0.5 LTS                                          | nur für Option C relevant                                                       |
 
 ## 2 · Optionen
 
@@ -56,16 +56,16 @@ Wir bauen eine Web-App für den Prozess „Urlaubsreise über die Plattform plan
 
 Skala 1 (schlecht) – 5 (sehr gut).
 
-| Kriterium | A: TS + bpmn-engine | B: TS + Automat | C: Spring + Operaton |
-|---|---|---|---|
-| Abdeckung der Anforderungen | 5 | 5 | 4 (zwei Sprachen, Echtzeit/i18n im Frontend separat) |
-| Echte BPMN-Ausführung | 4 (führt XML aus; Persistenz selbst gebaut) | 2 (nur Visualisierung) | 5 |
-| Lernkurve Studierende | 4 | 5 | 3 (Engine-Konzepte + 2 Stacks) |
-| Windows-Tauglichkeit | 5 | 5 | 5 |
-| Testbarkeit | 4 (Engine-Zustand in Tests nachstellen) | 5 | 4 (Spring-Kontext, langsamer) |
-| Aufwand bis zur Demo | 3 | 4 | 2 |
-| Kostenlos live betreibbar | 5 (ein Node-Dienst, wenig RAM) | 5 | 2 (Spring + Engine ≈ 512 MB+, Free-Tiers zu knapp) |
-| **Summe** | **30** | **31** | **25** |
+| Kriterium                   | A: TS + bpmn-engine                         | B: TS + Automat        | C: Spring + Operaton                                 |
+| --------------------------- | ------------------------------------------- | ---------------------- | ---------------------------------------------------- |
+| Abdeckung der Anforderungen | 5                                           | 5                      | 4 (zwei Sprachen, Echtzeit/i18n im Frontend separat) |
+| Echte BPMN-Ausführung       | 4 (führt XML aus; Persistenz selbst gebaut) | 2 (nur Visualisierung) | 5                                                    |
+| Lernkurve Studierende       | 4                                           | 5                      | 3 (Engine-Konzepte + 2 Stacks)                       |
+| Windows-Tauglichkeit        | 5                                           | 5                      | 5                                                    |
+| Testbarkeit                 | 4 (Engine-Zustand in Tests nachstellen)     | 5                      | 4 (Spring-Kontext, langsamer)                        |
+| Aufwand bis zur Demo        | 3                                           | 4                      | 2                                                    |
+| Kostenlos live betreibbar   | 5 (ein Node-Dienst, wenig RAM)              | 5                      | 2 (Spring + Engine ≈ 512 MB+, Free-Tiers zu knapp)   |
+| **Summe**                   | **30**                                      | **31**                 | **25**                                               |
 
 B gewinnt knapp in der Summe, verfehlt aber das inhaltlich wichtigste Kriterium (echte BPMN-Ausführung),
 das im Fach Business Process Modelling zentral für die Bewertung ist.
@@ -76,7 +76,7 @@ das im Fach Business Process Modelling zentral für die Bewertung ist.
 
 1. **Rollenverteilung klar trennen:** Die **Entitätsstatus** (Reise, Buchung, Zahlung, Fall) gehören allein den
    Automaten in `packages/domain` – sie sind die fachliche Wahrheit, gegen die Policy und Tests prüfen.
-   Die **BPMN-Engine** entscheidet nur, *welcher Prozessschritt* aktiv ist, und löst Service/Send Tasks aus
+   Die **BPMN-Engine** entscheidet nur, _welcher Prozessschritt_ aktiv ist, und löst Service/Send Tasks aus
    (über die Outbox). Sie schreibt Status nie direkt, sondern ruft dieselben Domain-Kommandos auf wie Menschen.
 2. **Spike in Scheibe 1 (Gerüst), max. 1 Tag:** Happy Path + Fehlerereignis „Zahlung abwickeln“ mit `bpmn-engine`,
    Zustand in Postgres, Server-Neustart dazwischen. **Fällt der Spike durch, wechseln wir auf Option B** –
@@ -84,22 +84,22 @@ das im Fach Business Process Modelling zentral für die Bewertung ist.
 
 ### Konkrete Bausteine
 
-| Bereich | Wahl | Begründung |
-|---|---|---|
-| Laufzeit | Node.js 24 LTS (bereits installiert) | LTS, Support bis 2028-04; Node 26 (Active LTS) wäre ebenfalls möglich |
-| Paketmanager | pnpm (Workspaces) | schnelle, strikte Monorepo-Verwaltung |
-| API | **Fastify** (statt NestJS) | wenig Boilerplate, `inject()` für API-Tests ohne Port, Plugins passen zu Mock-Diensten; NestJS-DI/Decorators wären für ein Studierendenteam unnötiger Lernaufwand |
-| Validierung | Zod (geteilt zwischen web und api) | ein Schema für Formulare und API |
-| ORM | **Prisma 7.x, Version fest gepinnt** (statt Drizzle) | deklaratives Schema + Migrationen + Studio sind gut erklärbar; Prisma 8 ist noch RC, `latest` auf npm zeigte zeitweise auf den RC → exakt pinnen. Drizzle ist noch 0.x (1.0 im RC) |
-| DB | PostgreSQL 17 (lokal Docker, live Neon Free) | |
-| Prozess | `bpmn-engine` 25.x + `bpmn-js` (Anzeige) | siehe oben |
-| Echtzeit | **Server-Sent Events** | Server→Client reicht (Aktionen laufen über REST), funktioniert über normales HTTPS/Proxies, einfacher als WebSocket |
-| Auth | Persona-Login, Session-Cookie (httpOnly, SameSite=Lax) | keine Registrierung nötig; Cookie statt JWT im localStorage (XSS-sicherer, SSE-kompatibel) |
-| Frontend | React + Vite, React Router, TanStack Query, i18next | Query-Cache wird per SSE-Event invalidiert |
-| Simulationen | eigene Mock-Dienste im API-Prozess, Fehler per Konfiguration/Seed | |
-| Mail | lokal Mailpit (Docker), live: Log + „Postausgang“-Ansicht | keine Kosten, kein Spam-Risiko |
-| Tests | Vitest, Fastify `inject`, Playwright (Mobil + Desktop) | |
-| CI | GitHub Actions (öffentliches Repo → kostenlos) | |
+| Bereich      | Wahl                                                              | Begründung                                                                                                                                                                         |
+| ------------ | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Laufzeit     | Node.js 24 LTS (bereits installiert)                              | LTS, Support bis 2028-04; Node 26 (Active LTS) wäre ebenfalls möglich                                                                                                              |
+| Paketmanager | pnpm (Workspaces)                                                 | schnelle, strikte Monorepo-Verwaltung                                                                                                                                              |
+| API          | **Fastify** (statt NestJS)                                        | wenig Boilerplate, `inject()` für API-Tests ohne Port, Plugins passen zu Mock-Diensten; NestJS-DI/Decorators wären für ein Studierendenteam unnötiger Lernaufwand                  |
+| Validierung  | Zod (geteilt zwischen web und api)                                | ein Schema für Formulare und API                                                                                                                                                   |
+| ORM          | **Prisma 7.x, Version fest gepinnt** (statt Drizzle)              | deklaratives Schema + Migrationen + Studio sind gut erklärbar; Prisma 8 ist noch RC, `latest` auf npm zeigte zeitweise auf den RC → exakt pinnen. Drizzle ist noch 0.x (1.0 im RC) |
+| DB           | PostgreSQL 17 (lokal Docker, live Neon Free)                      |                                                                                                                                                                                    |
+| Prozess      | `bpmn-engine` 25.x + `bpmn-js` (Anzeige)                          | siehe oben                                                                                                                                                                         |
+| Echtzeit     | **Server-Sent Events**                                            | Server→Client reicht (Aktionen laufen über REST), funktioniert über normales HTTPS/Proxies, einfacher als WebSocket                                                                |
+| Auth         | Persona-Login, Session-Cookie (httpOnly, SameSite=Lax)            | keine Registrierung nötig; Cookie statt JWT im localStorage (XSS-sicherer, SSE-kompatibel)                                                                                         |
+| Frontend     | React + Vite, React Router, TanStack Query, i18next               | Query-Cache wird per SSE-Event invalidiert                                                                                                                                         |
+| Simulationen | eigene Mock-Dienste im API-Prozess, Fehler per Konfiguration/Seed |                                                                                                                                                                                    |
+| Mail         | lokal Mailpit (Docker), live: Log + „Postausgang“-Ansicht         | keine Kosten, kein Spam-Risiko                                                                                                                                                     |
+| Tests        | Vitest, Fastify `inject`, Playwright (Mobil + Desktop)            |                                                                                                                                                                                    |
+| CI           | GitHub Actions (öffentliches Repo → kostenlos)                    |                                                                                                                                                                                    |
 
 ### Live-Betrieb (kostenlos, HTTPS)
 
@@ -112,11 +112,13 @@ das im Fach Business Process Modelling zentral für die Bewertung ist.
 ## 5 · Konsequenzen
 
 **Positiv**
-- Eine Sprache (TypeScript) von DB bis UI; Domain-Regeln und Policy sind *einmal* geschrieben und überall genutzt.
+
+- Eine Sprache (TypeScript) von DB bis UI; Domain-Regeln und Policy sind _einmal_ geschrieben und überall genutzt.
 - BPMN-Modell wird tatsächlich ausgeführt und ist in der App sichtbar.
 - Betrieb ohne Kosten möglich.
 
 **Negativ / Risiken**
+
 - Persistenz und Wiederaufnahme der Engine bauen wir selbst (Spike + Fallback B).
 - `bpmn-engine` ist ein Ein-Personen-Open-Source-Projekt; Version wird gepinnt.
 - Kaltstart von ca. 1 Min. im Live-Betrieb.

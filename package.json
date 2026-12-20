@@ -1,0 +1,33 @@
+{
+  "name": "urlaubsplattform",
+  "private": true,
+  "description": "Urlaubsreise über die Plattform planen und buchen – Prozess-App",
+  "type": "module",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @urlaub/api --filter @urlaub/web dev",
+    "build": "pnpm --filter @urlaub/web build",
+    "start": "pnpm --filter @urlaub/api start",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "pnpm -r test",
+    "db:up": "docker compose up -d --wait",
+    "db:down": "docker compose down",
+    "db:migrate": "pnpm --filter @urlaub/api db:migrate",
+    "db:seed": "pnpm --filter @urlaub/api db:seed",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
+    "db:setup": "pnpm db:up && pnpm --filter @urlaub/api db:deploy && pnpm db:seed"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.17.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0"
+  }
+}

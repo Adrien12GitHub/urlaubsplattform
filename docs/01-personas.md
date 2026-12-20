@@ -3,17 +3,17 @@
 Quelle: `Personas_Urlaubsreise_planen_und_buchen.pdf`, Prototyp `prototype/prozesslandkarte.html`, Auftrag Abschnitt 3.2.
 In der App sind alle Personas **Seed-Benutzer** mit Persona-Login (siehe ADR 0001).
 
-| Persona | Rolle (Code) | Lane im BPMN | Endgerät | Sprache | Startet in der App bei |
-|---|---|---|---|---|---|
-| Lena Hoffmann, 24 | Organisator/in (`ORGANIZER`) | Organisator/in + Reisegruppe | Smartphone | de | „Meine Reisen“ → Reise „Weekend Hamburg“ |
-| Sofía Martínez, 22 | Mitreisende (`TRAVELER`) | Reisegruppe | Smartphone | **en** | Einladung → Abstimmung |
-| Jonas Keller, Mia Bauer, Paul Thiel | Mitreisende (`TRAVELER`) | Reisegruppe | Smartphone | de | Einladung → Abstimmung |
-| Mara Klein, 26 | Buchungsmanagement (`BOOKING_STAFF`) | Buchungsmanagement | Desktop | de | Backoffice → „Offene Fälle“ |
-| Tobias Wagner, 38 | Buchungsmanagement (`BOOKING_STAFF`) | Buchungsmanagement | Desktop | de | Backoffice → „Offene Fälle“ |
-| Katrin Berger, 45 | Leitung Buchungsmgmt. / Process Owner (`BOOKING_LEAD`) | – (überwacht) | Desktop | de | Dashboard |
-| Buchungs-Agent | Plattform (`PLATFORM_AGENT`) | Buchungsplattform | API | – | läuft im Hintergrund |
+| Persona                             | Rolle (Code)                                           | Lane im BPMN                 | Endgerät   | Sprache | Startet in der App bei                   |
+| ----------------------------------- | ------------------------------------------------------ | ---------------------------- | ---------- | ------- | ---------------------------------------- |
+| Lena Hoffmann, 24                   | Organisator/in (`ORGANIZER`)                           | Organisator/in + Reisegruppe | Smartphone | de      | „Meine Reisen“ → Reise „Weekend Hamburg“ |
+| Sofía Martínez, 22                  | Mitreisende (`TRAVELER`)                               | Reisegruppe                  | Smartphone | **en**  | Einladung → Abstimmung                   |
+| Jonas Keller, Mia Bauer, Paul Thiel | Mitreisende (`TRAVELER`)                               | Reisegruppe                  | Smartphone | de      | Einladung → Abstimmung                   |
+| Mara Klein, 26                      | Buchungsmanagement (`BOOKING_STAFF`)                   | Buchungsmanagement           | Desktop    | de      | Backoffice → „Offene Fälle“              |
+| Tobias Wagner, 38                   | Buchungsmanagement (`BOOKING_STAFF`)                   | Buchungsmanagement           | Desktop    | de      | Backoffice → „Offene Fälle“              |
+| Katrin Berger, 45                   | Leitung Buchungsmgmt. / Process Owner (`BOOKING_LEAD`) | – (überwacht)                | Desktop    | de      | Dashboard                                |
+| Buchungs-Agent                      | Plattform (`PLATFORM_AGENT`)                           | Buchungsplattform            | API        | –       | läuft im Hintergrund                     |
 
-> Die Rolle ist **pro Reise** zu verstehen: Organisator/in bzw. Mitreisende/r ist man über die *Teilnahme* an einer
+> Die Rolle ist **pro Reise** zu verstehen: Organisator/in bzw. Mitreisende/r ist man über die _Teilnahme_ an einer
 > konkreten Reise. Lena ist in einer anderen Reise vielleicht Mitreisende. Backoffice-Rollen gelten global.
 
 ## Lena Hoffmann – Organisatorin (primäre Persona)
@@ -21,7 +21,7 @@ In der App sind alle Personas **Seed-Benutzer** mit Persona-Login (siehe ADR 000
 - **Ziel:** den Trip an einem Abend fertig organisieren – im Budget und so, dass alle zufrieden sind.
 - **Frust:** viele Nachrichten im Gruppenchat, keiner entscheidet sich, Preise steigen während der Abstimmung, muss dem Geld hinterherlaufen.
 - **Satz:** „Ich will doch nur, dass alle einmal auf ‚Passt' drücken – und dann ist gebucht.“
-- **Folgen für die App:** Abstimmung direkt in der App, Abstimmungsende mit Frist, Preis 30 Min. gesichert, Organisatorin sieht *wer* bezahlt hat (ohne Zahlungsdetails), Treffpunkt per Knopfdruck an alle.
+- **Folgen für die App:** Abstimmung direkt in der App, Abstimmungsende mit Frist, Preis 30 Min. gesichert, Organisatorin sieht _wer_ bezahlt hat (ohne Zahlungsdetails), Treffpunkt per Knopfdruck an alle.
 
 ## Sofía Martínez – Mitreisende (Randfall)
 

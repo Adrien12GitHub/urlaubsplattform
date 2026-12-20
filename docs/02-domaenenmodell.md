@@ -95,8 +95,8 @@ classDiagram
   Reise "1" -- "0..*" Fall : betrifft
 ```
 
-> Mermaid kennt keine echte Assoziationsklasse; *Teilnahme* hängt fachlich an der Beziehung „nimmt teil an“.
-> Die Stimme (*Vote*) ist im Fachmodell die Beziehung „stimmt für“ und wird in der DB eine eigene Tabelle.
+> Mermaid kennt keine echte Assoziationsklasse; _Teilnahme_ hängt fachlich an der Beziehung „nimmt teil an“.
+> Die Stimme (_Vote_) ist im Fachmodell die Beziehung „stimmt für“ und wird in der DB eine eigene Tabelle.
 
 ## Beziehungen (laut vorlesen)
 
@@ -116,22 +116,22 @@ classDiagram
 - Pro Reise genau **eine** Teilnahme mit Rolle Organisator/in.
 - Pro Reise und Reisender höchstens **eine** Zahlung (Anteil); die Summe der Anteile = Gesamtpreis des gewählten Angebots.
 - Pro Reise höchstens **ein gewähltes** Angebot; nur dieses führt zu Buchungen.
-- *Preis gesichert bis* = Erzeugung des Angebots + 30 Min.; „Angebot wählen & buchen“ nach Ablauf ist nicht möglich (→ Angebot neu erzeugen).
+- _Preis gesichert bis_ = Erzeugung des Angebots + 30 Min.; „Angebot wählen & buchen“ nach Ablauf ist nicht möglich (→ Angebot neu erzeugen).
 
 ## Abgeleitete Attribute (`/`)
 
-| Attribut | Berechnung |
-|---|---|
-| Terminvorschlag · /Zusagen | Anzahl Stimmen für den Vorschlag |
-| Angebot · /Gesamtpreis | Unterkunftspreis + Bahnpreis pro Person × Anzahl Teilnahmen |
+| Attribut                    | Berechnung                                                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Terminvorschlag · /Zusagen  | Anzahl Stimmen für den Vorschlag                                                                                   |
+| Angebot · /Gesamtpreis      | Unterkunftspreis + Bahnpreis pro Person × Anzahl Teilnahmen                                                        |
 | Angebot · /Preis pro Person | /Gesamtpreis ÷ Anzahl Teilnahmen (kaufmännisch auf Cent gerundet; Rundungsrest trägt der Anteil der Organisatorin) |
-| Angebot · /Im Budget | /Preis pro Person ≤ Reise · Budget pro Person |
-| Buchung · /Provision | Betrag × Provisionssatz des Partners |
+| Angebot · /Im Budget        | /Preis pro Person ≤ Reise · Budget pro Person                                                                      |
+| Buchung · /Provision        | Betrag × Provisionssatz des Partners                                                                               |
 
 Beispiel „Weekend Hamburg“ (A17): Laut Maske 2 sind **575 € gesamt = 115 € p. P. inklusive Bahn**; Maske 4 bestätigt
 das („4 von 5 Anteilen bezahlt (460 €)“ = 4 × 115 €). Der Bahnpreis von 58 € p. P. ist enthalten, der
 Unterkunftspreis ist daher 575 € − 5 × 58 € = **285 €**.
-*Geldbeträge werden als ganze Cent (Integer) gespeichert.*
+_Geldbeträge werden als ganze Cent (Integer) gespeichert._
 
 ## Wertelisten und Statusautomaten
 
@@ -150,43 +150,43 @@ stateDiagram-v2
   AlleSitzenImZug --> [*]
 ```
 
-| Code | Anzeige | Wer setzt |
-|---|---|---|
-| `PLANNING` | In Planung | Organisator/in (Anlage) |
-| `PLAN_FIXED` | Reiseplan steht | Plattform (aus der Prozess-Engine) |
-| `BOOKED` | Reise gebucht | Plattform |
-| `ALL_ABOARD` | Alle sitzen im Zug | Plattform |
+| Code         | Anzeige            | Wer setzt                          |
+| ------------ | ------------------ | ---------------------------------- |
+| `PLANNING`   | In Planung         | Organisator/in (Anlage)            |
+| `PLAN_FIXED` | Reiseplan steht    | Plattform (aus der Prozess-Engine) |
+| `BOOKED`     | Reise gebucht      | Plattform                          |
+| `ALL_ABOARD` | Alle sitzen im Zug | Plattform                          |
 
 ### Buchungsstatus
 
-| Von | Nach | Wer | Bedingung |
-|---|---|---|---|
-| – | Reserviert | Plattform | Service-Aufgabe 6/7, Partner hat reserviert |
-| Reserviert | Bestätigt | Plattform | alle Anteile bezahlt **oder** Vier-Augen-Freigabe erteilt |
-| Reserviert | Fehlgeschlagen | Plattform | Partner lehnt ab / Reservierung abgelaufen |
-| Fehlgeschlagen | Bestätigt | Buchungsmanagement | nach Klärung mit dem Partner (A14) |
-| Reserviert, Bestätigt | Storniert | Organisator/in, Buchungsmanagement | nur **vor der Abreise** |
+| Von                   | Nach           | Wer                                | Bedingung                                                 |
+| --------------------- | -------------- | ---------------------------------- | --------------------------------------------------------- |
+| –                     | Reserviert     | Plattform                          | Service-Aufgabe 6/7, Partner hat reserviert               |
+| Reserviert            | Bestätigt      | Plattform                          | alle Anteile bezahlt **oder** Vier-Augen-Freigabe erteilt |
+| Reserviert            | Fehlgeschlagen | Plattform                          | Partner lehnt ab / Reservierung abgelaufen                |
+| Fehlgeschlagen        | Bestätigt      | Buchungsmanagement                 | nach Klärung mit dem Partner (A14)                        |
+| Reserviert, Bestätigt | Storniert      | Organisator/in, Buchungsmanagement | nur **vor der Abreise**                                   |
 
 ### Zahlungsstatus
 
-| Von | Nach | Wer | Bedingung |
-|---|---|---|---|
-| – | Offen | Plattform | Zahlungslinks werden versendet (Aufruf „Zahlung abwickeln“) |
-| Offen | Bezahlt | Plattform | Webhook des Zahlungsdienstleisters „erfolgreich“ |
-| Offen | Abgelehnt | Plattform | Webhook „abgelehnt“ |
-| Abgelehnt | Offen | Buchungsmanagement, Agent | neuer Zahlungslink und/oder andere Zahlart (A4) |
+| Von       | Nach      | Wer                       | Bedingung                                                   |
+| --------- | --------- | ------------------------- | ----------------------------------------------------------- |
+| –         | Offen     | Plattform                 | Zahlungslinks werden versendet (Aufruf „Zahlung abwickeln“) |
+| Offen     | Bezahlt   | Plattform                 | Webhook des Zahlungsdienstleisters „erfolgreich“            |
+| Offen     | Abgelehnt | Plattform                 | Webhook „abgelehnt“                                         |
+| Abgelehnt | Offen     | Buchungsmanagement, Agent | neuer Zahlungslink und/oder andere Zahlart (A4)             |
 
 Zahlart: Karte · PayPal · Überweisung (A1).
 
 ### Fallstatus
 
-| Von | Nach | Wer |
-|---|---|---|
-| – | Offen | Plattform (z. B. Problem gemeldet, Zahlungsfrist) oder Buchungsmanagement |
-| Offen | Wird wiederholt | Plattform (automatische Wiederholung) |
-| Wird wiederholt | Offen | Plattform (Wiederholung aufgegeben, A15) |
-| Offen, Wird wiederholt | Wartet auf Partner | Buchungsmanagement |
-| Offen, Wird wiederholt, Wartet auf Partner | Erledigt | Buchungsmanagement |
+| Von                                        | Nach               | Wer                                                                       |
+| ------------------------------------------ | ------------------ | ------------------------------------------------------------------------- |
+| –                                          | Offen              | Plattform (z. B. Problem gemeldet, Zahlungsfrist) oder Buchungsmanagement |
+| Offen                                      | Wird wiederholt    | Plattform (automatische Wiederholung)                                     |
+| Wird wiederholt                            | Offen              | Plattform (Wiederholung aufgegeben, A15)                                  |
+| Offen, Wird wiederholt                     | Wartet auf Partner | Buchungsmanagement                                                        |
+| Offen, Wird wiederholt, Wartet auf Partner | Erledigt           | Buchungsmanagement                                                        |
 
 ### Weitere Wertelisten
 
@@ -198,22 +198,22 @@ Zahlart: Karte · PayPal · Überweisung (A1).
 
 Diese Klassen stehen nicht im Übungsmodell; sie entstehen aus den Abnahmekriterien.
 
-| Klasse (Code) | Zweck | Attribute |
-|---|---|---|
-| **Freigabe** (`Approval`) | Vier-Augen-Antrag „Buchung trotz offener Zahlung freigeben“ | Reise, beantragt von, beantragt am, Begründung, entschieden von, entschieden am, Status (*Beantragt → Erteilt \| Abgelehnt*). Regel: entschieden von ≠ beantragt von, Rolle `BOOKING_LEAD`. |
-| **AuditLog** (`AuditLogEntry`) | Nachvollziehbarkeit jeder schreibenden Aktion | wer (Benutzer/Agent), Rolle, was (Kommando), betroffene Entität, wann, vorher, nachher, Idempotenz-Schlüssel. Nur anhängen, nie ändern. Keine Zahlungsdetails, keine Klartext-E-Mails. |
-| **Nachricht** (`OutboxMessage`) | Outbox für Service- und Sendeaufgaben (Partner-Aufrufe, Benachrichtigungen, „Reise gebucht“ an die Provisionsabrechnung) | Empfänger/System, Typ, Inhalt, Sprache, Status (*Wartend → Gesendet \| Fehlgeschlagen*), Versuche, nächster Versuch, Idempotenz-Schlüssel |
-| **Benutzerkonto** (`UserAccount`) | Persona-Login | Login-Name, globale Rolle (`BOOKING_STAFF`, `BOOKING_LEAD`, `PLATFORM_AGENT`) oder Verweis auf *Reisende*. Kund:innen-Rollen kommen aus der Teilnahme. |
-| **Prozessinstanz** (`ProcessInstance`) | gespeicherter Zustand der BPMN-Engine je Reise + Schrittverlauf für das Dashboard | Reise, Engine-Zustand (JSON), aktiver Schritt, Schritt betreten am |
+| Klasse (Code)                          | Zweck                                                                                                                    | Attribute                                                                                                                                                                                   |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Freigabe** (`Approval`)              | Vier-Augen-Antrag „Buchung trotz offener Zahlung freigeben“                                                              | Reise, beantragt von, beantragt am, Begründung, entschieden von, entschieden am, Status (_Beantragt → Erteilt \| Abgelehnt_). Regel: entschieden von ≠ beantragt von, Rolle `BOOKING_LEAD`. |
+| **AuditLog** (`AuditLogEntry`)         | Nachvollziehbarkeit jeder schreibenden Aktion                                                                            | wer (Benutzer/Agent), Rolle, was (Kommando), betroffene Entität, wann, vorher, nachher, Idempotenz-Schlüssel. Nur anhängen, nie ändern. Keine Zahlungsdetails, keine Klartext-E-Mails.      |
+| **Nachricht** (`OutboxMessage`)        | Outbox für Service- und Sendeaufgaben (Partner-Aufrufe, Benachrichtigungen, „Reise gebucht“ an die Provisionsabrechnung) | Empfänger/System, Typ, Inhalt, Sprache, Status (_Wartend → Gesendet \| Fehlgeschlagen_), Versuche, nächster Versuch, Idempotenz-Schlüssel                                                   |
+| **Benutzerkonto** (`UserAccount`)      | Persona-Login                                                                                                            | Login-Name, globale Rolle (`BOOKING_STAFF`, `BOOKING_LEAD`, `PLATFORM_AGENT`) oder Verweis auf _Reisende_. Kund:innen-Rollen kommen aus der Teilnahme.                                      |
+| **Prozessinstanz** (`ProcessInstance`) | gespeicherter Zustand der BPMN-Engine je Reise + Schrittverlauf für das Dashboard                                        | Reise, Engine-Zustand (JSON), aktiver Schritt, Schritt betreten am                                                                                                                          |
 
 ## Startformular „Reise anlegen“
 
-| Feld | Pflicht | Validierung | Ziel im Modell |
-|---|---|---|---|
-| Reisename | ja | 3–80 Zeichen | Reise · Titel |
-| Ziel | ja | 2–80 Zeichen | Reise · Ziel |
-| Zeitraum-Vorschläge | ja, ≥ 1 | Von < Bis, Von in der Zukunft, max. 14 Nächte | Terminvorschlag · Von, Bis |
-| Abstimmung endet | ja | in der Zukunft, vor dem frühesten Von | Reise · Abstimmung endet |
-| Budget pro Person | ja | > 0 €, ≤ 5.000 € | Reise · Budget pro Person |
+| Feld                                 | Pflicht                | Validierung                                       | Ziel im Modell                             |
+| ------------------------------------ | ---------------------- | ------------------------------------------------- | ------------------------------------------ |
+| Reisename                            | ja                     | 3–80 Zeichen                                      | Reise · Titel                              |
+| Ziel                                 | ja                     | 2–80 Zeichen                                      | Reise · Ziel                               |
+| Zeitraum-Vorschläge                  | ja, ≥ 1                | Von < Bis, Von in der Zukunft, max. 14 Nächte     | Terminvorschlag · Von, Bis                 |
+| Abstimmung endet                     | ja                     | in der Zukunft, vor dem frühesten Von             | Reise · Abstimmung endet                   |
+| Budget pro Person                    | ja                     | > 0 €, ≤ 5.000 €                                  | Reise · Budget pro Person                  |
 | Teilnehmende (Name, E-Mail, Sprache) | ja, ≥ 1 weitere Person | gültige E-Mail, eindeutig je Reise, Sprache de/en | Reisende + Teilnahme (Rolle Mitreisende/r) |
-| Organisator/in | automatisch | angemeldete Person | Teilnahme (Rolle Organisator/in) |
+| Organisator/in                       | automatisch            | angemeldete Person                                | Teilnahme (Rolle Organisator/in)           |

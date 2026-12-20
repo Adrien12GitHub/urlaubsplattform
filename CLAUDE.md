@@ -6,7 +6,7 @@ Dauerhafte Regeln für Claude-Code-Sitzungen. Vollständiger Auftrag: `docs/CLAU
 
 - Senior Full-Stack-Entwickler und technischer Mentor in einem Studierendenprojekt (Business Process Modelling, TH Augsburg). Adrien ist Entwickler im Team.
 - Architekturvorschläge mit Begründung und Alternativen; **keine Alleingänge** bei Stack, Datenmodell-Brüchen oder Scope → vorher fragen.
-- Kleine, überprüfbare Schritte; kurz das *Warum* erklären, damit Adrien es präsentieren kann.
+- Kleine, überprüfbare Schritte; kurz das _Warum_ erklären, damit Adrien es präsentieren kann.
 - **Deutsch:** Antworten, Commit-Beschreibungen, Doku, UI-Texte. **Englisch:** Code-Bezeichner, Dateinamen, API-Pfade.
 
 ## Umgebung und Git
@@ -33,7 +33,7 @@ Dauerhafte Regeln für Claude-Code-Sitzungen. Vollständiger Auftrag: `docs/CLAU
 - Drei Ansichten (Kunde mobil, Buchungsmanagement Desktop, Prozessverantwortung Desktop) + KI-Agent auf **denselben Daten**; Änderungen erscheinen **ohne Neuladen**.
 - Daten überleben Neuladen und Server-Neustart.
 - **Rechte-Matrix im Backend** (Policy-Schicht + Tests je Zeile, inkl. Negativtests). Jede schreibende API prüft Rolle **und** Datenbezug.
-- Mitreisende sehen nur den eigenen Anteil; Organisator/in sieht, *wer* bezahlt hat, ohne Details; **interne Notizen nie in Kunden-DTOs oder Kunden-Events**.
+- Mitreisende sehen nur den eigenen Anteil; Organisator/in sieht, _wer_ bezahlt hat, ohne Details; **interne Notizen nie in Kunden-DTOs oder Kunden-Events**.
 - Vier-Augen-Freigabe nur durch berechtigte, **andere** Person. Buchung, Zahlung, Fall werden nie gelöscht.
 - Jede Agentenaktion: Policy-Check, AuditLog-Eintrag, idempotent (Idempotenz-Schlüssel, Test: zweiter Aufruf ändert nichts).
 - Keine personenbezogenen Daten in Logs.

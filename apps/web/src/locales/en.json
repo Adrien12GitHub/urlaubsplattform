@@ -1,0 +1,30 @@
+{
+  "app": {
+    "name": "Holiday Platform",
+    "skipToContent": "Skip to content",
+    "language": "Language",
+    "loading": "Loading …",
+    "error": "Something went wrong. Please try again."
+  },
+  "login": {
+    "title": "Sign in",
+    "intro": "Demo sign-in: pick a persona. There is no registration and no password.",
+    "customers": "Travel group",
+    "backoffice": "Back office",
+    "as": "Sign in as {{name}}",
+    "failed": "Sign-in failed."
+  },
+  "home": {
+    "greeting": "Hi {{name}}!",
+    "signedInAs": "Signed in as {{name}}",
+    "role": "Role: {{role}}",
+    "customerRole": "Customer – your role depends on the trip",
+    "nextSlice": "Your trips and work views will appear here soon.",
+    "logout": "Sign out"
+  },
+  "roles": {
+    "BOOKING_STAFF": "Booking management",
+    "BOOKING_LEAD": "Head of booking management",
+    "PLATFORM_AGENT": "Platform (agent)"
+  }
+}

@@ -1,0 +1,48 @@
+import fs from 'node:fs';
+import cookie from '@fastify/cookie';
+import fastifyStatic from '@fastify/static';
+import Fastify, { type FastifyInstance } from 'fastify';
+import { authRoutes } from './auth/auth-routes.ts';
+import type { Db } from './db.ts';
+import { healthRoutes } from './health/health-routes.ts';
+import { registerErrorHandler } from './http-error.ts';
+
+export interface AppOptions {
+  db: Db;
+  sessionSecret: string;
+  secureCookies: boolean;
+  /** Gebautes Frontend (live). Fehlt es, liefert die API nur /api aus. */
+  webDistDir?: string | undefined;
+  logger?: boolean;
+}
+
+export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
+  const app = Fastify({
+    logger: options.logger ?? false,
+    // Proxy des Hosters (Render) setzt X-Forwarded-*; nötig für korrekte Protokoll-Erkennung.
+    trustProxy: true,
+  });
+
+  registerErrorHandler(app);
+  await app.register(cookie, { secret: options.sessionSecret });
+
+  await app.register(healthRoutes, { db: options.db });
+  await app.register(authRoutes, { db: options.db, session: { secureCookies: options.secureCookies } });
+
+  if (options.webDistDir && fs.existsSync(options.webDistDir)) {
+    await app.register(fastifyStatic, { root: options.webDistDir, wildcard: false });
+    // Client-seitiges Routing: Seitenaufrufe außerhalb von /api bekommen index.html.
+    // Fehlende Dateien (z. B. veraltete JS-Bundles) liefern dagegen 404 statt HTML.
+    app.setNotFoundHandler((request, reply) => {
+      const isPageRequest = request.method === 'GET' && (request.headers.accept ?? '').includes('text/html');
+      if (request.url.startsWith('/api/') || !isPageRequest) {
+        return reply.status(404).send({ error: 'Nicht gefunden' });
+      }
+      return reply.sendFile('index.html');
+    });
+  } else {
+    app.setNotFoundHandler((_request, reply) => reply.status(404).send({ error: 'Nicht gefunden' }));
+  }
+
+  return app;
+}

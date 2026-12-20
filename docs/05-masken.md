@@ -4,6 +4,7 @@ Grundlage: Papier-Prototypen M1–M4 (`Masken_Urlaubsreise_planen_und_buchen.pdf
 Statusansicht und **M5 Freigabe** (schließt die Lücke aus der Rechte-Matrix, S. 3).
 
 **Gemeinsame Regeln**
+
 - Kundenansicht **mobil-first** (ab 360 px), interne Ansichten Desktop (ab 1280 px).
 - Sprache DE/EN umschaltbar (oben rechts), Standard = Sprache der Reisenden.
 - Status nie nur über Farbe: immer Text + Symbol. Kontrast ≥ 4,5 : 1. Alles per Tastatur bedienbar, sichtbarer Fokus.
@@ -32,8 +33,9 @@ Statusansicht und **M5 Freigabe** (schließt die Lücke aus der Rechte-Matrix, S
 │ [       Reise anlegen        ] │
 └───────────────────────────────┘
 ```
+
 - **Validierung:** siehe `02-domaenenmodell.md`, Startformular. Fehler am Feld, Knopf bleibt aktiv, Fokus springt zum ersten Fehler.
-- **Ergebnis:** Reise *In Planung*, Prozess startet („Wir fahren weg“), Einladungen gehen per Benachrichtigung raus.
+- **Ergebnis:** Reise _In Planung_, Prozess startet („Wir fahren weg“), Einladungen gehen per Benachrichtigung raus.
 
 ## Statusansicht „Unsere Reise“ (alle Kund:innen · Smartphone)
 
@@ -58,19 +60,20 @@ Statusansicht und **M5 Freigabe** (schließt die Lücke aus der Rechte-Matrix, S
 │  heute 10:15 Angebot gewählt…  │
 └───────────────────────────────┘
 ```
+
 - Zeigt die vier Meilensteine (= Reisestatus) und die **aktive Aufgabe** mit Zuständigkeit.
 - Leer: Reise ohne offene Aufgabe für mich → „Gerade ist nichts zu tun. Wir melden uns.“
 - Echtzeit: Änderungen erscheinen sofort; Screenreader bekommen sie über eine `aria-live="polite"`-Region.
 
 ## Aufgabenformulare
 
-| Maske | Persona · Gerät | BPMN-Aufgabe | Hauptknopf | Leer / Fehler |
-|---|---|---|---|---|
-| **M1 Termine abstimmen** (4 Schritte: Termine · Dauer · Ziel · Aktivitäten, A7) | Sofía · Smartphone · EN | 1–4 | „Save my dates“ / „Passt“ | Leer: noch kein Vorschlag → „Suggest a weekend“. Fehler: Abstimmung beendet → nur lesen. *Offline-Speicherung aus dem Papier-Prototyp ist nicht im MVP.* |
-| **M2 Angebote vergleichen** | Lena · Smartphone | 5 | „Angebot wählen & buchen (575 €)“ | Fehler: Angebot ausgebucht bzw. Preisgarantie abgelaufen → Liste aktualisiert. Leer: nichts im Budget → „Budget auf 140 € erhöhen“ |
-| **M3 Treffpunkt festlegen** | Lena · Smartphone | 8 | „An alle senden“ | Fehler: Uhrzeit nach Abfahrt → Feld rot + Text, Knopf gesperrt. Hinweis: wer die Nachricht nicht gelesen hat. Nur erreichbar ab *Reise gebucht* |
-| **M4 Offene Fälle klären** | Mara/Tobias · Desktop | 10 | je nach Fall: „Zahlungslink neu senden (EN)“, „Andere Zahlart“, „Freigabe beantragen“ | Leer: „Keine offenen Fälle“. Fehler: Partner-Schnittstelle nicht erreichbar → Banner mit automatischer Wiederholung |
-| **M5 Freigabe (neu)** | Katrin · Desktop | 10 (Entscheidung) | „Freigeben“ / „Ablehnen“ | Gesperrt mit Begründung, wenn Katrin selbst beantragt hat. Leer: „Keine offenen Freigaben“ |
+| Maske                                                                           | Persona · Gerät         | BPMN-Aufgabe      | Hauptknopf                                                                            | Leer / Fehler                                                                                                                                            |
+| ------------------------------------------------------------------------------- | ----------------------- | ----------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **M1 Termine abstimmen** (4 Schritte: Termine · Dauer · Ziel · Aktivitäten, A7) | Sofía · Smartphone · EN | 1–4               | „Save my dates“ / „Passt“                                                             | Leer: noch kein Vorschlag → „Suggest a weekend“. Fehler: Abstimmung beendet → nur lesen. _Offline-Speicherung aus dem Papier-Prototyp ist nicht im MVP._ |
+| **M2 Angebote vergleichen**                                                     | Lena · Smartphone       | 5                 | „Angebot wählen & buchen (575 €)“                                                     | Fehler: Angebot ausgebucht bzw. Preisgarantie abgelaufen → Liste aktualisiert. Leer: nichts im Budget → „Budget auf 140 € erhöhen“                       |
+| **M3 Treffpunkt festlegen**                                                     | Lena · Smartphone       | 8                 | „An alle senden“                                                                      | Fehler: Uhrzeit nach Abfahrt → Feld rot + Text, Knopf gesperrt. Hinweis: wer die Nachricht nicht gelesen hat. Nur erreichbar ab _Reise gebucht_          |
+| **M4 Offene Fälle klären**                                                      | Mara/Tobias · Desktop   | 10                | je nach Fall: „Zahlungslink neu senden (EN)“, „Andere Zahlart“, „Freigabe beantragen“ | Leer: „Keine offenen Fälle“. Fehler: Partner-Schnittstelle nicht erreichbar → Banner mit automatischer Wiederholung                                      |
+| **M5 Freigabe (neu)**                                                           | Katrin · Desktop        | 10 (Entscheidung) | „Freigeben“ / „Ablehnen“                                                              | Gesperrt mit Begründung, wenn Katrin selbst beantragt hat. Leer: „Keine offenen Freigaben“                                                               |
 
 ### M4 – Fallansicht (Desktop)
 
