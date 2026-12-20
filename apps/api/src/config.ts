@@ -10,6 +10,8 @@ const ConfigSchema = z
     SESSION_SECRET: z.string().min(16, 'SESSION_SECRET muss mindestens 16 Zeichen haben'),
     /** Verzeichnis mit dem gebauten Frontend; live liefert die API es mit aus. */
     WEB_DIST_DIR: z.string().optional(),
+    /** Fehlerinjektion der simulierten Partner, z. B. "rail:unavailable,soldOut:Hotel Hafenblick" */
+    MOCK_PARTNER_FAULTS: z.string().optional(),
   })
   .refine((c) => c.NODE_ENV !== 'production' || c.SESSION_SECRET.length >= MIN_PRODUCTION_SECRET_LENGTH, {
     message: `SESSION_SECRET muss live mindestens ${MIN_PRODUCTION_SECRET_LENGTH} Zeichen haben`,

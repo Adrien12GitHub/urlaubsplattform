@@ -18,7 +18,9 @@ async function signOut(page: Page, label: 'Abmelden' | 'Sign out') {
   await expect(page).toHaveURL(/\/login$/);
 }
 
-test('Lena legt eine Reise an, die Gruppe stimmt ab, „Reiseplan steht“', async ({ page }, testInfo) => {
+test('Lena legt eine Reise an, die Gruppe stimmt ab, Lena wählt das Angebot, die Plattform reserviert', async ({
+  page,
+}, testInfo) => {
   const title = `Hamburg ${testInfo.project.name} ${Date.now()}`;
   // Abstimmung endet standardmäßig in 7 Tagen; Termine liegen 5 und 6 Wochen voraus (A19).
   const [start1, end1, start2, end2] = [isoInDays(35), isoInDays(37), isoInDays(42), isoInDays(44)];
@@ -87,6 +89,20 @@ test('Lena legt eine Reise an, die Gruppe stimmt ab, „Reiseplan steht“', asy
   await expect(page.getByRole('heading', { name: 'Angebote vergleichen' })).toBeVisible();
   await expect(page.getByText('Reisezeitraum')).toBeVisible();
   await expect(page.getByText('Neuer Stand: Reiseplan steht.')).toBeVisible();
+
+  // 5 · Maske 2: Angebote vergleichen, Gateway „Preislich in Ordnung?“ = Ja → Buchungen über die Outbox
+  await page.getByRole('link', { name: 'Angebote vergleichen' }).click();
+  const altona = page.getByRole('article', { name: /Hostel Altona/ });
+  await expect(altona).toContainText('115,00 € pro Person');
+  await expect(altona).toContainText('Im Budget');
+  await expect(page.getByRole('article', { name: /Hotel Hafenblick/ })).toContainText('Über dem Budget');
+  await altona.getByRole('button', { name: /Angebot wählen & buchen/ }).click();
+
+  await expect(page.getByRole('heading', { name: 'Anteile bezahlen' })).toBeVisible();
+  const bookings = page.locator('.bookings');
+  await expect(bookings).toContainText('Unterkunft: Reserviert', { timeout: 15_000 });
+  await expect(bookings).toContainText('Bahn: Reserviert', { timeout: 15_000 });
+  await expect(bookings).toContainText('ICE 512 · 2 Plätze');
 });
 
 test('Seed „Weekend Hamburg“: Paul sieht die laufende Abstimmung', async ({ page }) => {

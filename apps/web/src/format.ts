@@ -11,12 +11,14 @@ export function useFormat() {
     timeZone: 'UTC',
   });
   const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
+  const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short' });
   const money = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' });
   return {
     day: (iso: string) => day.format(new Date(`${iso}T00:00:00Z`)),
     range: (start: string, end: string) =>
       `${day.format(new Date(`${start}T00:00:00Z`))} – ${day.format(new Date(`${end}T00:00:00Z`))}`,
     dateTime: (iso: string) => dateTime.format(new Date(iso)),
+    time: (iso: string) => time.format(new Date(iso)),
     money: (cents: number) => money.format(cents / 100),
   };
 }

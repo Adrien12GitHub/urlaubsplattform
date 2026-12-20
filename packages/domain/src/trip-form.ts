@@ -66,3 +66,6 @@ export const closeVoteSchema = z.object({ proposalId: z.uuid('proposalInvalid') 
 export const reopenVoteSchema = z.object({
   voteEndsAt: z.iso.datetime({ offset: true, message: 'voteEndInvalid' }),
 });
+export const raiseBudgetSchema = z.object({
+  budgetPerPersonCents: z.number('budgetInvalid').int('budgetInvalid').positive('budgetRange'),
+});

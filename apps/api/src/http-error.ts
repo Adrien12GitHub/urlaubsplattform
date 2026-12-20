@@ -5,11 +5,14 @@ import { ZodError } from 'zod';
 /** Fachlicher Fehler mit HTTP-Status; die Nachricht darf an die Oberfläche gehen. */
 export class HttpError extends Error {
   readonly statusCode: number;
+  /** Optionaler Fehlercode für die Oberfläche (Übersetzungsschlüssel unter `errors.`) */
+  readonly code: string | undefined;
 
-  constructor(statusCode: number, message: string) {
+  constructor(statusCode: number, message: string, code?: string) {
     super(message);
     this.name = 'HttpError';
     this.statusCode = statusCode;
+    this.code = code;
   }
 }
 
@@ -49,7 +52,9 @@ export function registerErrorHandler(app: FastifyInstance): void {
       return reply.status(400).send({ error: error.message, issues: error.issues });
     }
     if (error instanceof HttpError) {
-      return reply.status(error.statusCode).send({ error: error.message });
+      return reply
+        .status(error.statusCode)
+        .send({ error: error.message, ...(error.code && { code: error.code }) });
     }
     const statusCode = 'statusCode' in error && typeof error.statusCode === 'number' ? error.statusCode : 500;
     if (statusCode < 500) {

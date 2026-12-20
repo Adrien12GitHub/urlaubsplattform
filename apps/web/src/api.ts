@@ -1,4 +1,6 @@
 import type {
+  BookingStatus,
+  ServiceKind,
   CreateTripInput,
   CurrentStep,
   Language,
@@ -16,11 +18,14 @@ export interface InputIssue {
 export class ApiError extends Error {
   readonly status: number;
   readonly issues: InputIssue[];
+  /** fachlicher Fehlercode, z. B. offerExpired (Übersetzung unter errors.) */
+  readonly code: string | undefined;
 
-  constructor(status: number, message: string, issues: InputIssue[] = []) {
+  constructor(status: number, message: string, issues: InputIssue[] = [], code?: string) {
     super(message);
     this.status = status;
     this.issues = issues;
+    this.code = code;
   }
 }
 
@@ -32,8 +37,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
   const body: unknown = response.status === 204 ? null : await response.json().catch(() => null);
   if (!response.ok) {
-    const error = body as { error?: string; issues?: InputIssue[] } | null;
-    throw new ApiError(response.status, error?.error ?? response.statusText, error?.issues ?? []);
+    const error = body as { error?: string; issues?: InputIssue[]; code?: string } | null;
+    throw new ApiError(
+      response.status,
+      error?.error ?? response.statusText,
+      error?.issues ?? [],
+      error?.code,
+    );
   }
   return body as T;
 }
@@ -77,7 +87,10 @@ export type TripCommand =
   | 'vote.cast'
   | 'vote.close'
   | 'vote.reopen'
-  | 'activity.add';
+  | 'activity.add'
+  | 'offers.read'
+  | 'offer.choose'
+  | 'budget.raise';
 
 export interface TripDetail extends Omit<TripSummary, 'myRole'> {
   myRole: ParticipationRole | null;
@@ -90,8 +103,44 @@ export interface TripDetail extends Omit<TripSummary, 'myRole'> {
   leadingProposalId: string | null;
   currentStep: CurrentStep | null;
   processVersion: number;
+  chosenOffer: Offer | null;
+  bookings: Booking[];
   can: Record<TripCommand, boolean>;
   history: { at: string; actorName: string; action: string; details: Record<string, unknown> | null }[];
+}
+
+export interface Offer {
+  id: string;
+  accommodation: { name: string; ratingTenths: number };
+  room: string;
+  train: string;
+  trainOperator: string;
+  fromStation: string;
+  toStation: string;
+  departureTime: string;
+  arrivalTime: string;
+  platform: string;
+  totalCents: number;
+  perPersonCents: number;
+  inBudget: boolean;
+  priceGuaranteedUntil: string;
+  guaranteed: boolean;
+  outdated: boolean;
+  chosen: boolean;
+}
+
+export interface Booking {
+  kind: ServiceKind;
+  status: BookingStatus;
+  partnerName: string;
+  reservedUntil: string | null;
+  ticket: string | null;
+  amountCents?: number;
+}
+
+export interface OfferList {
+  offers: Offer[];
+  suggestedBudgetCents: number | null;
 }
 
 const trip = (id: string) => `/api/trips/${encodeURIComponent(id)}`;
@@ -119,4 +168,9 @@ export const api = {
   addActivity: (id: string, text: string) => send('POST', `${trip(id)}/activities`, { text }),
   closeVote: (id: string, proposalId: string) => send('POST', `${trip(id)}/vote/close`, { proposalId }),
   reopenVote: (id: string, voteEndsAt: string) => send('POST', `${trip(id)}/vote/reopen`, { voteEndsAt }),
+  offers: (id: string) => request<OfferList>(`${trip(id)}/offers`),
+  refreshOffers: (id: string) => send('POST', `${trip(id)}/offers/refresh`),
+  chooseOffer: (id: string, offerId: string) => send('POST', `${trip(id)}/offers/${offerId}/choose`),
+  raiseBudget: (id: string, budgetPerPersonCents: number) =>
+    send('POST', `${trip(id)}/budget`, { budgetPerPersonCents }),
 };

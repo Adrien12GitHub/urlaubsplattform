@@ -10,6 +10,8 @@ export interface AuditEntry {
   entityId: string;
   /** Keine E-Mails, keine Zahlungsdetails, keine internen Notizen */
   details?: Prisma.InputJsonValue;
+  /** Gesetzt bei Aktionen, die wiederholt werden können: derselbe Schlüssel wird nur einmal protokolliert */
+  idempotencyKey?: string;
 }
 
 /** Nur anhängen: Es gibt bewusst keine Funktion zum Ändern oder Löschen von Einträgen. */
@@ -24,6 +26,7 @@ export async function appendAudit(tx: Prisma.TransactionClient, entry: AuditEntr
       entityType: entry.entityType,
       entityId: entry.entityId,
       ...(entry.details !== undefined && { details: entry.details }),
+      ...(entry.idempotencyKey !== undefined && { idempotencyKey: entry.idempotencyKey }),
     },
   });
 }

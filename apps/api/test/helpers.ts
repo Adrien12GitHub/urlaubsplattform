@@ -2,7 +2,11 @@ import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.ts';
 import { createDb, type Db } from '../src/db.ts';
 import { loadProcessModel, type ProcessModel } from '../src/process/process-model.ts';
-import { ProcessRunner } from '../src/process/process-runner.ts';
+import { createBookingHandlers } from '../src/bookings/booking-handlers.ts';
+import { OutboxWorker } from '../src/outbox/outbox.ts';
+import type { MockPartnerGateway, PartnerGateway } from '../src/partners/partner-gateway.ts';
+import { createProcessRunner } from '../src/process/create-runner.ts';
+import type { ProcessRunner } from '../src/process/process-runner.ts';
 
 export const TEST_SECRET = 'test-secret-mindestens-16-zeichen';
 
@@ -18,17 +22,19 @@ export interface TestAppOptions {
   secureCookies?: boolean;
   clock?: () => Date;
   webDistDir?: string;
+  partners?: PartnerGateway;
 }
 
 export async function testApp(db: Db, options: TestAppOptions = {}): Promise<FastifyInstance> {
   model ??= loadProcessModel();
-  const processRunner = new ProcessRunner({ db, model: await model });
+  const processRunner = await testRunner(db);
   return buildApp({
     db,
     sessionSecret: TEST_SECRET,
     secureCookies: options.secureCookies ?? false,
     processRunner,
     webDistDir: options.webDistDir,
+    ...(options.partners && { partners: options.partners }),
     ...(options.clock && { clock: options.clock }),
   });
 }
@@ -40,4 +46,14 @@ export async function loginAs(app: FastifyInstance, login: string): Promise<stri
   const cookie = res.cookies[0];
   if (!cookie) throw new Error('Kein Cookie gesetzt');
   return `${cookie.name}=${cookie.value}`;
+}
+
+export async function testRunner(db: Db): Promise<ProcessRunner> {
+  model ??= loadProcessModel();
+  return createProcessRunner(db, await model);
+}
+
+/** Outbox-Worker wie im Server, mit steuerbaren Partnern und Uhr */
+export function testOutboxWorker(db: Db, partners: MockPartnerGateway, clock?: () => Date): OutboxWorker {
+  return new OutboxWorker({ db, handlers: createBookingHandlers({ db, partners }), ...(clock && { clock }) });
 }

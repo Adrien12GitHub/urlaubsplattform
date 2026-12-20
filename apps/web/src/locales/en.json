@@ -97,7 +97,6 @@
     "until": "until {{date}}",
     "voteNow": "Vote now",
     "viewVote": "View vote",
-    "offersComing": "Offers will be available in the next release.",
     "nothingToDo": "Nothing to do right now. We'll be in touch.",
     "participants": "Who's coming",
     "you": "you",
@@ -111,7 +110,11 @@
     "history": "History",
     "noHistory": "Nothing has happened yet.",
     "delete": "Delete trip",
-    "confirmDelete": "Really delete the trip? This cannot be undone."
+    "confirmDelete": "Really delete the trip? This cannot be undone.",
+    "compareOffers": "Compare offers",
+    "organizerComparing": "The organiser is comparing offers right now.",
+    "paymentComing": "Payment links will be sent in the next release.",
+    "ourTrip": "Your trip"
   },
   "history": {
     "trip": {
@@ -135,6 +138,22 @@
     },
     "activity": {
       "added": "{{actor}} has an idea: {{text}}"
+    },
+    "offer": {
+      "chosen": "{{actor}} chose an offer: {{name}}"
+    },
+    "offers": {
+      "refreshed": "{{actor}} loaded offers."
+    },
+    "budget": {
+      "raised": "{{actor}} raised the budget."
+    },
+    "booking": {
+      "reserved": "{{name}} confirmed the reservation.",
+      "failed": "{{name}} could not reserve."
+    },
+    "outbox": {
+      "failed": "A partner request failed permanently."
     }
   },
   "vote": {
@@ -201,6 +220,49 @@
     "datePast": "The date must be in the future.",
     "tooManyNights": "At most 14 nights.",
     "beforeVoteEnd": "The trip must start after voting ends.",
-    "activityLength": "Please use 2 to 120 characters."
+    "activityLength": "Please use 2 to 120 characters.",
+    "offerExpired": "The price guarantee has expired. We reloaded the offers.",
+    "offerSoldOut": "Sorry, this offer is sold out. The list is updated.",
+    "offerOutdated": "The group has changed. We recalculated the prices.",
+    "offerOverBudget": "This offer is over budget.",
+    "budgetNotHigher": "The new budget must be higher than the current one."
+  },
+  "offers": {
+    "title": "Compare offers",
+    "budget": "Your budget: {{amount}} per person, including the train",
+    "loading": "Loading offers …",
+    "nothingInBudget": "No offer fits the budget.",
+    "raiseBudget": "Raise budget to {{amount}}",
+    "budgetRaised": "Budget raised. Offers are updated.",
+    "refresh": "Reload offers",
+    "rating": "{{rating}} out of 5",
+    "train": "{{train}} · {{from}} {{departure}} → {{to}} {{arrival}} · platform {{platform}}",
+    "perPerson": "{{amount}} per person",
+    "inBudget": "Within budget",
+    "overBudget": "Over budget",
+    "outdated": "The group has changed – please reload.",
+    "guaranteedUntil": "Price guaranteed until {{time}}",
+    "expired": "Price guarantee expired",
+    "choose": "Choose offer & book ({{amount}})"
+  },
+  "rooms": {
+    "dorm": "Shared room for the group",
+    "family": "Family rooms",
+    "double": "Double rooms"
+  },
+  "bookings": {
+    "title": "Bookings",
+    "kind": {
+      "ACCOMMODATION": "Accommodation",
+      "RAIL": "Train"
+    },
+    "status": {
+      "RESERVED": "Reserved",
+      "CONFIRMED": "Confirmed",
+      "FAILED": "Failed – we are on it",
+      "CANCELLED": "Cancelled"
+    },
+    "until": "until {{date}}",
+    "requested": "Requested …"
   }
 }

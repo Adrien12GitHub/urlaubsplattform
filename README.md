@@ -32,7 +32,11 @@ Danach:
 | Mailpit (Test-Postfach)       | http://localhost:8025            |
 
 Anmeldung über die **Persona-Auswahl** (Demo, kein Passwort): Lena, Sofía (Englisch), Jonas, Mia, Paul, Mara, Tobias, Katrin.
-Der Seed legt die Reise **„Weekend Hamburg“** an (Lena organisiert, Abstimmung läuft noch; Paul hat nicht abgestimmt).
+Der Seed legt die Reise **„Weekend Hamburg“** an (Lena organisiert, Abstimmung läuft noch; Paul hat nicht abgestimmt)
+sowie die Partner des Angebotskatalogs. Achtung: Ein erneuter Seed setzt jede Reise „Weekend Hamburg“ von Lena zurück.
+
+Partner (Unterkunft, Bahn) sind simuliert. Fehler lassen sich über `MOCK_PARTNER_FAULTS` in der `.env` einschalten,
+z. B. `MOCK_PARTNER_FAULTS=rail:unavailable` (Bahn nicht erreichbar → Wiederholung) oder `accommodation:reject`.
 
 ## Prüfen
 
@@ -67,9 +71,9 @@ Der Lauf baut das Frontend und startet die API auf Port 3100 gegen eine eigene D
 
 ## Nützliche Befehle
 
-| Befehl                        | Zweck                                                                    |
-| ----------------------------- | ------------------------------------------------------------------------ |
-| `pnpm db:up` / `pnpm db:down` | Postgres und Mailpit starten/stoppen                                     |
-| `pnpm db:migrate`             | neue Migration aus `apps/api/prisma/schema.prisma` erzeugen              |
-| `pnpm db:seed`                | Personas und Reise „Weekend Hamburg“ einspielen (mehrfach ausführbar)    |
-| `pnpm build`                  | Frontend bauen; `pnpm start` liefert es dann über die API aus (wie live) |
+| Befehl                        | Zweck                                                                          |
+| ----------------------------- | ------------------------------------------------------------------------------ |
+| `pnpm db:up` / `pnpm db:down` | Postgres und Mailpit starten/stoppen                                           |
+| `pnpm db:migrate`             | neue Migration aus `apps/api/prisma/schema.prisma` erzeugen                    |
+| `pnpm db:seed`                | Personas, Partner und Reise „Weekend Hamburg“ einspielen (mehrfach ausführbar) |
+| `pnpm build`                  | Frontend bauen; `pnpm start` liefert es dann über die API aus (wie live)       |

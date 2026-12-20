@@ -8,6 +8,9 @@ import { healthRoutes } from './health/health-routes.ts';
 import { registerErrorHandler } from './http-error.ts';
 import type { ProcessRunner } from './process/process-runner.ts';
 import { tripRoutes } from './trips/trip-routes.ts';
+import { offerRoutes } from './offers/offer-routes.ts';
+import { OfferService } from './offers/offer-service.ts';
+import { MockPartnerGateway, type PartnerGateway } from './partners/partner-gateway.ts';
 import { TripService } from './trips/trip-service.ts';
 
 export interface AppOptions {
@@ -18,6 +21,8 @@ export interface AppOptions {
   webDistDir?: string | undefined;
   logger?: boolean;
   processRunner: ProcessRunner;
+  /** Unterkunfts- und Bahnpartner; ohne Angabe die Simulation ohne Fehler */
+  partners?: PartnerGateway;
   /** Für Tests: feste Uhrzeit */
   clock?: () => Date;
 }
@@ -47,6 +52,13 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     ...(options.clock && { clock: options.clock }),
   });
   await app.register(tripRoutes, { db: options.db, trips });
+  const offers = new OfferService({
+    db: options.db,
+    runner: options.processRunner,
+    partners: options.partners ?? new MockPartnerGateway(),
+    ...(options.clock && { clock: options.clock }),
+  });
+  await app.register(offerRoutes, { db: options.db, offers });
 
   if (options.webDistDir && fs.existsSync(options.webDistDir)) {
     await app.register(fastifyStatic, { root: options.webDistDir, wildcard: false });

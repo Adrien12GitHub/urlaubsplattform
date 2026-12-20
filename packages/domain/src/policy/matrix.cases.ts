@@ -7,7 +7,7 @@ import type { Actor } from './trip-policy.ts';
  */
 export type MatrixRole =
   'ORGANIZER' | 'TRAVELER' | 'OUTSIDER' | 'BOOKING_STAFF' | 'BOOKING_LEAD' | 'PLATFORM_AGENT';
-export type Situation = 'voteRunning' | 'voteEnded' | 'planFixed' | 'booked';
+export type Situation = 'voteRunning' | 'voteEnded' | 'planFixed' | 'offerChosen' | 'booked';
 
 export interface MatrixCase {
   role: MatrixRole;
@@ -27,10 +27,15 @@ export function actorFor(role: MatrixRole): Actor {
 }
 
 export function tripFor(role: MatrixRole, situation: Situation): TripFacts {
-  const status = situation === 'planFixed' ? 'PLAN_FIXED' : situation === 'booked' ? 'BOOKED' : 'PLANNING';
+  const status =
+    situation === 'planFixed' || situation === 'offerChosen'
+      ? 'PLAN_FIXED'
+      : situation === 'booked'
+        ? 'BOOKED'
+        : 'PLANNING';
   const voteEndsAt = new Date(NOW.getTime() + (situation === 'voteRunning' ? 1 : -1) * 3_600_000);
   const myRole = role === 'ORGANIZER' ? 'ORGANIZER' : role === 'TRAVELER' ? 'TRAVELER' : null;
-  return { status, voteEndsAt, myRole };
+  return { status, voteEndsAt, myRole, offerChosen: situation === 'offerChosen' || situation === 'booked' };
 }
 
 const STAFF: MatrixRole[] = ['BOOKING_STAFF', 'BOOKING_LEAD'];
@@ -122,7 +127,54 @@ export const MATRIX_CASES: MatrixCase[] = [
   { role: 'TRAVELER', action: 'activity.add', situation: 'voteEnded', expected: 'ALLOW' },
   { role: 'TRAVELER', action: 'activity.add', situation: 'planFixed', expected: 'INVALID_STATE' },
 
-  // Backoffice und Agent schreiben in Scheibe 2 nichts
+  // Angebote (Scheibe 3): Organisator/in vergleicht und wählt (Aufgabe 5); Mitreisende sehen nur das gewählte (⁸)
+  { role: 'ORGANIZER', action: 'offers.read', situation: 'planFixed', expected: 'ALLOW' },
+  { role: 'TRAVELER', action: 'offers.read', situation: 'planFixed', expected: 'FORBIDDEN' },
+  { role: 'OUTSIDER', action: 'offers.read', situation: 'planFixed', expected: 'NOT_FOUND' },
+  ...[...STAFF, 'PLATFORM_AGENT' as const].map((role): MatrixCase => ({
+    role,
+    action: 'offers.read',
+    situation: 'planFixed',
+    expected: 'ALLOW',
+  })),
+  { role: 'ORGANIZER', action: 'offers.refresh', situation: 'planFixed', expected: 'ALLOW' },
+  { role: 'ORGANIZER', action: 'offers.refresh', situation: 'voteEnded', expected: 'INVALID_STATE' },
+  { role: 'PLATFORM_AGENT', action: 'offers.refresh', situation: 'planFixed', expected: 'ALLOW' },
+  { role: 'PLATFORM_AGENT', action: 'offers.refresh', situation: 'offerChosen', expected: 'INVALID_STATE' },
+  { role: 'TRAVELER', action: 'offers.refresh', situation: 'planFixed', expected: 'FORBIDDEN' },
+  { role: 'ORGANIZER', action: 'offer.choose', situation: 'planFixed', expected: 'ALLOW' },
+  { role: 'ORGANIZER', action: 'offer.choose', situation: 'offerChosen', expected: 'INVALID_STATE' },
+  { role: 'ORGANIZER', action: 'offer.choose', situation: 'voteRunning', expected: 'INVALID_STATE' },
+  { role: 'TRAVELER', action: 'offer.choose', situation: 'planFixed', expected: 'FORBIDDEN' },
+  { role: 'OUTSIDER', action: 'offer.choose', situation: 'planFixed', expected: 'NOT_FOUND' },
+  { role: 'ORGANIZER', action: 'budget.raise', situation: 'planFixed', expected: 'ALLOW' },
+  { role: 'ORGANIZER', action: 'budget.raise', situation: 'offerChosen', expected: 'INVALID_STATE' },
+  { role: 'TRAVELER', action: 'budget.raise', situation: 'planFixed', expected: 'FORBIDDEN' },
+
+  // Buchung: Beträge sehen Organisator/in und Backoffice, Mitreisende nur Status und Tickets (¹⁰)
+  { role: 'ORGANIZER', action: 'bookings.readAmounts', situation: 'offerChosen', expected: 'ALLOW' },
+  { role: 'TRAVELER', action: 'bookings.readAmounts', situation: 'offerChosen', expected: 'FORBIDDEN' },
+  { role: 'BOOKING_STAFF', action: 'bookings.readAmounts', situation: 'offerChosen', expected: 'ALLOW' },
+
+  // Sobald gebucht wird, ist die Gruppe fest (A22)
+  { role: 'ORGANIZER', action: 'participant.invite', situation: 'offerChosen', expected: 'INVALID_STATE' },
+  { role: 'TRAVELER', action: 'participant.leave', situation: 'offerChosen', expected: 'INVALID_STATE' },
+
+  // Backoffice und Agent ändern Reise, Teilnahme und Abstimmung nicht; Angebote wählen nur Kund:innen
+  ...[...STAFF, 'PLATFORM_AGENT' as const].flatMap((role) =>
+    (['offer.choose', 'budget.raise'] as const).map((action): MatrixCase => ({
+      role,
+      action,
+      situation: 'planFixed',
+      expected: 'FORBIDDEN',
+    })),
+  ),
+  ...STAFF.map((role): MatrixCase => ({
+    role,
+    action: 'offers.refresh',
+    situation: 'planFixed',
+    expected: 'FORBIDDEN',
+  })),
   ...[...STAFF, 'PLATFORM_AGENT' as const].flatMap((role) =>
     WRITES.map((action): MatrixCase => ({ role, action, situation: 'voteRunning', expected: 'FORBIDDEN' })),
   ),

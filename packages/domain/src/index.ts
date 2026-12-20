@@ -6,3 +6,5 @@ export * from './voting.ts';
 export * from './trip-form.ts';
 export * from './policy/trip-policy.ts';
 export * from './process-steps.ts';
+export * from './offers.ts';
+export * from './booking-status.ts';

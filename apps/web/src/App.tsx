@@ -8,6 +8,7 @@ import { setLanguage } from './i18n.ts';
 import { HomePage } from './pages/HomePage.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
 import { NewTripPage } from './pages/NewTripPage.tsx';
+import { OffersPage } from './pages/OffersPage.tsx';
 import { TripPage } from './pages/TripPage.tsx';
 import { TripsPage } from './pages/TripsPage.tsx';
 import { VotePage } from './pages/VotePage.tsx';
@@ -62,6 +63,7 @@ export function App() {
                 <Route path="/trips/new" element={<NewTripPage />} />
                 <Route path="/trips/:tripId" element={<TripPage />} />
                 <Route path="/trips/:tripId/vote" element={<VotePage />} />
+                <Route path="/trips/:tripId/offers" element={<OffersPage />} />
               </>
             )}
             {me.data && me.data.globalRole !== null && (

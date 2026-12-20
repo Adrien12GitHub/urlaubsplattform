@@ -16,6 +16,8 @@ export interface TripFacts {
   voteEndsAt: Date;
   /** Rolle der handelnden Person in dieser Reise; null = keine Teilnahme */
   myRole: ParticipationRole | null;
+  /** Ein Angebot ist gewählt – ab dann laufen Buchungen für genau diese Gruppe (A22) */
+  offerChosen: boolean;
 }
 
 export type TripAction =
@@ -31,7 +33,12 @@ export type TripAction =
   | 'vote.cast'
   | 'vote.close'
   | 'vote.reopen'
-  | 'activity.add';
+  | 'activity.add'
+  | 'offers.read'
+  | 'offers.refresh'
+  | 'offer.choose'
+  | 'budget.raise'
+  | 'bookings.readAmounts';
 
 /**
  * NOT_FOUND → 404 (fremde Reise; verrät keine Existenz, Fußnote ²) · FORBIDDEN → 403 (Rolle fehlt) ·
@@ -49,8 +56,12 @@ export interface ActionContext {
 const ALLOW: Decision = { allowed: true };
 const deny = (reason: Denial): Decision => ({ allowed: false, reason });
 
-/** Teilnahme ändern nur bis „Reise gebucht“ (Fußnote ⁶) */
+/** Teilnahme ändern nur bis „Reise gebucht“ (Fußnote ⁶) – und nicht mehr, sobald für die Gruppe gebucht wird (A22). */
 const PARTICIPATION_OPEN: readonly TripStatus[] = ['PLANNING', 'PLAN_FIXED'];
+const participationOpen = (trip: TripFacts) => PARTICIPATION_OPEN.includes(trip.status) && !trip.offerChosen;
+
+/** Angebote vergleichen (Aufgabe 5) ist dran: Reiseplan steht, noch kein Angebot gewählt. */
+const comparingOffers = (trip: TripFacts) => trip.status === 'PLAN_FIXED' && !trip.offerChosen;
 
 export function decideTripCreate(actor: Actor): Decision {
   return actor.travelerId && !actor.globalRole ? ALLOW : deny('FORBIDDEN');
@@ -64,11 +75,22 @@ export function decideTrip(
 ): Decision {
   if (action === 'trip.create') return decideTripCreate(actor);
 
-  // Backoffice und Agent: lesen Reise (R), keine Terminvorschläge (–) außer Agent (R), schreiben hier nichts.
+  // Backoffice und Agent: lesen Reise, Angebote und Buchungen (R); Terminvorschläge nur der Agent.
   if (actor.globalRole) {
-    if (action === 'trip.read') return ALLOW;
-    if (action === 'proposals.read') return actor.globalRole === 'PLATFORM_AGENT' ? ALLOW : deny('FORBIDDEN');
-    return deny('FORBIDDEN');
+    const isAgent = actor.globalRole === 'PLATFORM_AGENT';
+    switch (action) {
+      case 'trip.read':
+      case 'offers.read':
+      case 'bookings.readAmounts':
+        return ALLOW;
+      case 'proposals.read':
+        return isAgent ? ALLOW : deny('FORBIDDEN');
+      case 'offers.refresh':
+        // Angebot: CRUD nur für die Plattform (Agent)
+        return isAgent ? (comparingOffers(trip) ? ALLOW : deny('INVALID_STATE')) : deny('FORBIDDEN');
+      default:
+        return deny('FORBIDDEN');
+    }
   }
 
   // Kund:innen sehen nur Reisen mit eigener Teilnahme (Fußnote ²).
@@ -86,10 +108,10 @@ export function decideTrip(
       return isOrganizer ? when(planning) : deny('FORBIDDEN');
     case 'participant.invite':
     case 'participant.remove':
-      return isOrganizer ? when(PARTICIPATION_OPEN.includes(trip.status)) : deny('FORBIDDEN');
+      return isOrganizer ? when(participationOpen(trip)) : deny('FORBIDDEN');
     case 'participant.leave':
       // Die Organisatorin kann nicht austreten (Fußnote ⁶).
-      return isOrganizer ? deny('FORBIDDEN') : when(PARTICIPATION_OPEN.includes(trip.status));
+      return isOrganizer ? deny('FORBIDDEN') : when(participationOpen(trip));
     case 'proposal.create':
     case 'vote.cast':
       return when(voteRunning);
@@ -104,5 +126,14 @@ export function decideTrip(
     case 'activity.add':
       // Aufgabe 4 gehört der ganzen Reisegruppe (Lane „Reisegruppe“, A20).
       return when(planning);
+    case 'offers.read':
+    case 'bookings.readAmounts':
+      // Mitreisende sehen nur das gewählte Angebot (⁸) und von Buchungen Status und Tickets, keine Beträge (¹⁰).
+      return isOrganizer ? ALLOW : deny('FORBIDDEN');
+    case 'offers.refresh':
+    case 'offer.choose':
+    case 'budget.raise':
+      // Aufgabe 5 und Gateway „Preislich in Ordnung?“ gehören der Organisatorin (A9).
+      return isOrganizer ? when(comparingOffers(trip)) : deny('FORBIDDEN');
   }
 }

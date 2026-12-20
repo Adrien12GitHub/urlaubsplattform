@@ -4,7 +4,8 @@
  */
 import { createDb } from '../src/db.ts';
 import { loadProcessModel } from '../src/process/process-model.ts';
-import { ProcessRunner } from '../src/process/process-runner.ts';
+import { createProcessRunner } from '../src/process/create-runner.ts';
+import { seedPartners } from '../src/seed/partners.ts';
 import { prepareDisposableDatabase, requireEnv } from '../src/seed/prepare-database.ts';
 import { seedPersonas } from '../src/seed/personas.ts';
 import { seedWeekendHamburg } from '../src/seed/weekend-hamburg.ts';
@@ -18,7 +19,8 @@ await prepareDisposableDatabase(requireEnv('DATABASE_URL'), e2eUrl.toString());
 const db = createDb(e2eUrl.toString());
 try {
   await seedPersonas(db);
-  await seedWeekendHamburg(db, new ProcessRunner({ db, model: await loadProcessModel() }));
+  await seedPartners(db);
+  await seedWeekendHamburg(db, createProcessRunner(db, await loadProcessModel()));
 } finally {
   await db.$disconnect();
 }

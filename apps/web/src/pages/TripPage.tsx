@@ -11,8 +11,18 @@ import { useFormat } from '../format.ts';
 /** Eine Reise braucht mindestens zwei Teilnehmende (02-domaenenmodell.md); der Server prüft das ebenfalls. */
 const MIN_PARTICIPANTS = 2;
 
+/** Solange Buchungen angefragt sind, fragt die Ansicht regelmäßig nach (Echtzeit per SSE folgt in Scheibe 7). */
+const BOOKING_POLL_MS = 2_000;
+
 export function useTrip(tripId: string) {
-  return useQuery({ queryKey: ['trip', tripId], queryFn: () => api.trip(tripId) });
+  return useQuery({
+    queryKey: ['trip', tripId],
+    queryFn: () => api.trip(tripId),
+    refetchInterval: (query) => {
+      const trip = query.state.data;
+      return trip?.chosenOffer && trip.bookings.length < 2 ? BOOKING_POLL_MS : false;
+    },
+  });
 }
 
 /** Statusansicht „Unsere Reise“ (05-masken.md): Meilensteine, „Jetzt dran“, Teilnehmende, Verlauf. */
@@ -57,6 +67,8 @@ function TripView({ trip }: { trip: TripDetail }) {
 
       <Milestones status={trip.status} />
       <NowCard trip={trip} />
+
+      {trip.chosenOffer && <ChosenTrip trip={trip} />}
 
       <h2>{t('trip.participants')}</h2>
       <Participants trip={trip} />
@@ -104,8 +116,70 @@ function NowCard({ trip }: { trip: TripDetail }) {
           {trip.voteRunning ? t('trip.voteNow') : t('trip.viewVote')}
         </Link>
       )}
-      {step.key === 'compareOffers' && <p className="hint">{t('trip.offersComing')}</p>}
+      {step.key === 'compareOffers' &&
+        (trip.can['offer.choose'] ? (
+          <Link className="primary" to={`/trips/${trip.id}/offers`}>
+            {t('trip.compareOffers')}
+          </Link>
+        ) : (
+          <p className="hint">{t('trip.organizerComparing')}</p>
+        ))}
+      {step.key === 'payment' && <p className="hint">{t('trip.paymentComing')}</p>}
     </div>
+  );
+}
+
+/** Gewähltes Angebot und Buchungsstand – Mitreisende sehen Status und Tickets, keine Beträge (¹⁰). */
+function ChosenTrip({ trip }: { trip: TripDetail }) {
+  const { t } = useTranslation();
+  const format = useFormat();
+  const offer = trip.chosenOffer!;
+  const kinds = ['ACCOMMODATION', 'RAIL'] as const;
+  return (
+    <>
+      <h2>{t('trip.ourTrip')}</h2>
+      <div className="card chosen">
+        <p>
+          <span aria-hidden="true">🛏 </span>
+          <strong>{offer.accommodation.name}</strong> · {t(`rooms.${offer.room}`)}
+        </p>
+        <p>
+          <span aria-hidden="true">🚆 </span>
+          {t('offers.train', {
+            train: offer.train,
+            from: offer.fromStation,
+            departure: offer.departureTime,
+            to: offer.toStation,
+            arrival: offer.arrivalTime,
+            platform: offer.platform,
+          })}
+        </p>
+        <p>{t('offers.perPerson', { amount: format.money(offer.perPersonCents) })}</p>
+        <h3 className="small-heading">{t('bookings.title')}</h3>
+        <ul className="plain-list bookings" aria-live="polite">
+          {kinds.map((kind) => {
+            const booking = trip.bookings.find((b) => b.kind === kind);
+            return (
+              <li key={kind}>
+                <strong>{t(`bookings.kind.${kind}`)}:</strong>{' '}
+                {booking ? (
+                  <>
+                    {t(`bookings.status.${booking.status}`)}
+                    {booking.status === 'RESERVED' &&
+                      booking.reservedUntil &&
+                      ` · ${t('bookings.until', { date: format.dateTime(booking.reservedUntil) })}`}
+                    {booking.amountCents !== undefined && ` · ${format.money(booking.amountCents)}`}
+                    {booking.ticket && <span className="hint">{booking.ticket}</span>}
+                  </>
+                ) : (
+                  t('bookings.requested')
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </>
   );
 }
 
@@ -251,7 +325,7 @@ function History({ trip }: { trip: TripDetail }) {
             {t(`history.${entry.action}`, {
               actor: entry.actorName,
               range,
-              name: typeof details['name'] === 'string' ? details['name'] : '',
+              name: firstText(details['name'], details['accommodation'], details['partner']),
               text: typeof details['text'] === 'string' ? details['text'] : '',
               status: typeof details['to'] === 'string' ? t(`status.${details['to']}`) : '',
               defaultValue: entry.action,
@@ -286,4 +360,8 @@ function DeleteTrip({ tripId }: { tripId: string }) {
       </button>
     </p>
   );
+}
+
+function firstText(...values: unknown[]): string {
+  return values.find((value): value is string => typeof value === 'string') ?? '';
 }

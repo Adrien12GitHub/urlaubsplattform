@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
+  type BookingStatus,
+  type ServiceKind,
   createTripSchema,
   currentStep,
   dateRangeIssue,
@@ -12,14 +14,10 @@ import {
   todayIso,
   TRIP_STATUS_MILESTONE,
   tripStatusMachine,
-  type ActionContext,
   type CurrentStep,
   type DateRange,
-  type Decision,
   type ParticipationRole,
   type ProposalTally,
-  type TripAction,
-  type TripFacts,
   type TripStatus,
 } from '@urlaub/domain';
 import { appendAudit } from '../audit/audit-log.ts';
@@ -28,6 +26,8 @@ import type { Db } from '../db.ts';
 import type { Prisma } from '../generated/prisma/client.ts';
 import { HttpError, InputError } from '../http-error.ts';
 import { ProcessConflictError, type ProcessRunner } from '../process/process-runner.ts';
+import { toOfferView, type OfferView } from '../offers/offer-view.ts';
+import { actorRef, assertAllowed, TripAccess, toFacts } from './trip-access.ts';
 
 export interface TripSummary {
   id: string;
@@ -68,9 +68,22 @@ export interface TripDetail extends Omit<TripSummary, 'myRole'> {
   leadingProposalId: string | null;
   currentStep: CurrentStep | null;
   processVersion: number;
+  /** Gewähltes Angebot – sehen alle Teilnehmenden (Fußnote ⁸) */
+  chosenOffer: OfferView | null;
+  bookings: BookingView[];
   /** Komfort für die Oberfläche – geschützt wird ausschließlich serverseitig */
-  can: Record<Exclude<TripAction, 'trip.create' | 'trip.read' | 'proposals.read'>, boolean>;
+  can: Record<(typeof UI_ACTIONS)[number], boolean>;
   history: HistoryEntry[];
+}
+
+export interface BookingView {
+  kind: ServiceKind;
+  status: BookingStatus;
+  partnerName: string;
+  reservedUntil: string | null;
+  ticket: string | null;
+  /** nur Organisator/in und Backoffice (Fußnote ¹⁰) */
+  amountCents?: number;
 }
 
 const UI_ACTIONS = [
@@ -84,7 +97,33 @@ const UI_ACTIONS = [
   'vote.close',
   'vote.reopen',
   'activity.add',
+  'offers.read',
+  'offer.choose',
+  'budget.raise',
 ] as const;
+
+/**
+ * Verlaufseinträge, die Kund:innen sehen. Technische und interne Einträge (z. B. fehlgeschlagene Outbox-Aufträge)
+ * bleiben dem Backoffice vorbehalten.
+ */
+const CUSTOMER_HISTORY_ACTIONS = new Set([
+  'trip.created',
+  'trip.statusChanged',
+  'participant.invited',
+  'participant.left',
+  'participant.removed',
+  'proposal.added',
+  'proposal.deleted',
+  'vote.cast',
+  'vote.withdrawn',
+  'vote.closed',
+  'vote.reopened',
+  'activity.added',
+  'offer.chosen',
+  'budget.raised',
+  'booking.reserved',
+  'booking.failed',
+]);
 
 const HISTORY_LIMIT = 30;
 const MIN_PARTICIPANTS = 2;
@@ -93,14 +132,6 @@ type Tx = Prisma.TransactionClient;
 
 const toIso = (date: Date): string => date.toISOString().slice(0, 10);
 const fromIso = (iso: string): Date => new Date(`${iso}T00:00:00Z`);
-
-interface LoadedTrip {
-  id: string;
-  status: TripStatus;
-  voteEndsAt: Date;
-  myRole: ParticipationRole | null;
-  myParticipationId: string | null;
-}
 
 /**
  * Anwendungsfälle rund um Reise, Teilnahme und Terminabstimmung. Reihenfolge je Kommando:
@@ -111,11 +142,13 @@ export class TripService {
   readonly #db: Db;
   readonly #runner: ProcessRunner;
   readonly #clock: () => Date;
+  readonly #access: TripAccess;
 
   constructor(options: { db: Db; runner: ProcessRunner; clock?: () => Date }) {
     this.#db = options.db;
     this.#runner = options.runner;
     this.#clock = options.clock ?? (() => new Date());
+    this.#access = new TripAccess(options.db, this.#clock);
   }
 
   async listMine(actor: RequestActor): Promise<TripSummary[]> {
@@ -194,7 +227,7 @@ export class TripService {
   }
 
   async detail(actor: RequestActor, tripId: string): Promise<TripDetail> {
-    const trip = await this.#authorize(actor, tripId, 'trip.read');
+    const trip = await this.#access.authorize(actor, tripId, 'trip.read');
     const now = this.#clock();
     const facts = toFacts(trip);
     const record = await this.#db.trip.findUniqueOrThrow({
@@ -202,7 +235,16 @@ export class TripService {
       include: {
         participations: { include: { traveler: { select: { name: true } } } },
         proposals: { include: { votes: { select: { travelerId: true } } } },
-        auditEntries: { orderBy: { createdAt: 'desc' }, take: HISTORY_LIMIT },
+        auditEntries: {
+          where: actor.globalRole ? {} : { action: { in: [...CUSTOMER_HISTORY_ACTIONS] } },
+          orderBy: { createdAt: 'desc' },
+          take: HISTORY_LIMIT,
+        },
+        offers: {
+          where: { chosenAt: { not: null } },
+          include: { accommodationPartner: true, trainPartner: true },
+        },
+        bookings: { include: { partner: { select: { name: true } } }, orderBy: { kind: 'asc' } },
       },
     });
     const instance = await this.#db.processInstance.findUnique({ where: { businessKey: tripId } });
@@ -223,6 +265,7 @@ export class TripService {
         }))
       : null;
 
+    const canSeeAmounts = decideTrip('bookings.readAmounts', actor, facts, { now }).allowed;
     const can = Object.fromEntries(
       UI_ACTIONS.map((action) => [action, decideTrip(action, actor, facts, { now }).allowed]),
     ) as TripDetail['can'];
@@ -253,6 +296,21 @@ export class TripService {
       leadingProposalId: proposals ? (leadingProposal(proposals)?.id ?? null) : null,
       currentStep: instance ? currentStep(instance.activeSteps) : null,
       processVersion: instance?.version ?? 0,
+      chosenOffer: record.offers[0]
+        ? toOfferView(record.offers[0], {
+            budgetPerPersonCents: record.budgetPerPersonCents,
+            participantCount: record.participations.length,
+            now,
+          })
+        : null,
+      bookings: record.bookings.map((booking) => ({
+        kind: booking.kind,
+        status: booking.status,
+        partnerName: booking.partner.name,
+        reservedUntil: booking.reservedUntil?.toISOString() ?? null,
+        ticket: booking.ticket,
+        ...(canSeeAmounts && { amountCents: booking.amountCents }),
+      })),
       can,
       history: record.auditEntries.map((entry) => ({
         at: entry.createdAt.toISOString(),
@@ -264,7 +322,7 @@ export class TripService {
   }
 
   async delete(actor: RequestActor, tripId: string): Promise<void> {
-    const trip = await this.#authorize(actor, tripId, 'trip.delete');
+    const trip = await this.#access.authorize(actor, tripId, 'trip.delete');
     await this.#db.$transaction(async (tx) => {
       const { count } = await tx.trip.deleteMany({ where: { id: tripId, status: trip.status } });
       if (count === 0) throw new ProcessConflictError();
@@ -286,7 +344,7 @@ export class TripService {
     tripId: string,
     input: { name: string; email: string; language: 'de' | 'en' },
   ) {
-    await this.#authorize(actor, tripId, 'participant.invite');
+    await this.#access.authorize(actor, tripId, 'participant.invite');
     await this.#db.$transaction(async (tx) => {
       const traveler = await tx.traveler.upsert({ where: { email: input.email }, create: input, update: {} });
       const existing = await tx.participation.findUnique({
@@ -310,9 +368,9 @@ export class TripService {
 
   /** Organisator/in entfernt jemanden – oder Mitreisende treten selbst aus (eigene Teilnahme). */
   async removeParticipant(actor: RequestActor, tripId: string, participationId: string): Promise<void> {
-    const trip = await this.#authorizeVisible(actor, tripId);
+    const trip = await this.#access.loadVisible(actor, tripId);
     const leaving = participationId === trip.myParticipationId;
-    assertAllowed(this.#decide(leaving ? 'participant.leave' : 'participant.remove', actor, trip));
+    assertAllowed(this.#access.decide(leaving ? 'participant.leave' : 'participant.remove', actor, trip));
 
     await this.#db.$transaction(async (tx) => {
       const target = await tx.participation.findFirst({
@@ -342,7 +400,7 @@ export class TripService {
   }
 
   async addProposal(actor: RequestActor, tripId: string, range: DateRange): Promise<void> {
-    const trip = await this.#authorize(actor, tripId, 'proposal.create');
+    const trip = await this.#access.authorize(actor, tripId, 'proposal.create');
     const issue = dateRangeIssue(range, trip.voteEndsAt, this.#clock());
     if (issue) throw new InputError([{ path: 'startDate', message: issue }]);
 
@@ -372,10 +430,10 @@ export class TripService {
   }
 
   async deleteProposal(actor: RequestActor, tripId: string, proposalId: string): Promise<void> {
-    const trip = await this.#authorizeVisible(actor, tripId);
+    const trip = await this.#access.loadVisible(actor, tripId);
     const proposal = await this.#findProposal(tripId, proposalId);
     const ownsProposal = proposal.createdById === actor.travelerId;
-    assertAllowed(this.#decide('proposal.delete', actor, trip, { ownsProposal }));
+    assertAllowed(this.#access.decide('proposal.delete', actor, trip, { ownsProposal }));
 
     await this.#db.$transaction(async (tx) => {
       if ((await tx.dateProposal.count({ where: { tripId } })) <= 1) {
@@ -396,7 +454,7 @@ export class TripService {
 
   /** Zusage setzen oder zurücknehmen; mehrfaches Setzen ändert nichts (idempotent). */
   async setVote(actor: RequestActor, tripId: string, proposalId: string, yes: boolean): Promise<void> {
-    const trip = await this.#authorize(actor, tripId, 'vote.cast');
+    const trip = await this.#access.authorize(actor, tripId, 'vote.cast');
     const proposal = await this.#findProposal(tripId, proposalId);
     const key = { proposalId_travelerId: { proposalId: proposal.id, travelerId: actor.travelerId! } };
 
@@ -418,7 +476,7 @@ export class TripService {
   }
 
   async addActivity(actor: RequestActor, tripId: string, text: string): Promise<void> {
-    const trip = await this.#authorize(actor, tripId, 'activity.add');
+    const trip = await this.#access.authorize(actor, tripId, 'activity.add');
     await this.#db.$transaction(async (tx) => {
       await tx.trip.update({ where: { id: tripId }, data: { activities: { push: text } } });
       await appendAudit(tx, {
@@ -438,7 +496,7 @@ export class TripService {
    * ab und erreicht den Meilenstein „Reiseplan steht“.
    */
   async closeVote(actor: RequestActor, tripId: string, proposalId: string): Promise<void> {
-    const trip = await this.#authorize(actor, tripId, 'vote.close');
+    const trip = await this.#access.authorize(actor, tripId, 'vote.close');
     const proposal = await this.#findProposal(tripId, proposalId);
 
     await this.#runner.trigger(tripId, planningTasks(), {
@@ -464,7 +522,7 @@ export class TripService {
 
   /** Gateway „Sind alle zufrieden?“ = Nein (A8): neue Runde mit neuem Abstimmungsende. */
   async reopenVote(actor: RequestActor, tripId: string, voteEndsAtIso: string): Promise<void> {
-    await this.#authorize(actor, tripId, 'vote.reopen');
+    await this.#access.authorize(actor, tripId, 'vote.reopen');
     const now = this.#clock();
     const voteEndsAt = new Date(voteEndsAtIso);
     if (voteEndsAt.getTime() <= now.getTime()) {
@@ -495,47 +553,6 @@ export class TripService {
     });
   }
 
-  async #authorize(actor: RequestActor, tripId: string, action: TripAction): Promise<LoadedTrip> {
-    const trip = await this.#authorizeVisible(actor, tripId);
-    assertAllowed(this.#decide(action, actor, trip));
-    return trip;
-  }
-
-  /** Lädt die Fakten; fremde oder unbekannte Reisen sind für Kund:innen gleichermaßen „nicht gefunden“. */
-  async #authorizeVisible(actor: RequestActor, tripId: string): Promise<LoadedTrip> {
-    const trip = await this.#db.trip.findUnique({
-      where: { id: tripId },
-      select: {
-        id: true,
-        status: true,
-        voteEndsAt: true,
-        participations: actor.travelerId
-          ? { where: { travelerId: actor.travelerId }, select: { id: true, role: true } }
-          : { where: { id: { in: [] } }, select: { id: true, role: true } },
-      },
-    });
-    if (!trip) throw new HttpError(404, 'Reise nicht gefunden');
-    const mine = trip.participations[0];
-    const loaded: LoadedTrip = {
-      id: trip.id,
-      status: trip.status,
-      voteEndsAt: trip.voteEndsAt,
-      myRole: mine?.role ?? null,
-      myParticipationId: mine?.id ?? null,
-    };
-    assertAllowed(this.#decide('trip.read', actor, loaded));
-    return loaded;
-  }
-
-  #decide(
-    action: TripAction,
-    actor: RequestActor,
-    trip: LoadedTrip,
-    extra: Omit<ActionContext, 'now'> = {},
-  ): Decision {
-    return decideTrip(action, actor, toFacts(trip), { now: this.#clock(), ...extra });
-  }
-
   async #findProposal(tripId: string, proposalId: string) {
     const proposal = await this.#db.dateProposal.findFirst({ where: { id: proposalId, tripId } });
     if (!proposal) throw new HttpError(404, 'Terminvorschlag nicht gefunden');
@@ -543,27 +560,8 @@ export class TripService {
   }
 }
 
-function toFacts(trip: LoadedTrip): TripFacts {
-  return { status: trip.status, voteEndsAt: trip.voteEndsAt, myRole: trip.myRole };
-}
-
-function actorRef(actor: RequestActor) {
-  return { accountId: actor.accountId, displayName: actor.displayName };
-}
-
 function planningTasks() {
   return PLANNING_TASK_IDS.map((elementId) => ({ kind: 'task' as const, elementId }));
-}
-
-const DENIAL_STATUS = { NOT_FOUND: 404, FORBIDDEN: 403, INVALID_STATE: 409 } as const;
-const DENIAL_MESSAGE = {
-  NOT_FOUND: 'Reise nicht gefunden',
-  FORBIDDEN: 'Keine Berechtigung',
-  INVALID_STATE: 'Das ist in diesem Status nicht möglich',
-} as const;
-
-function assertAllowed(decision: Decision): void {
-  if (!decision.allowed) throw new HttpError(DENIAL_STATUS[decision.reason], DENIAL_MESSAGE[decision.reason]);
 }
 
 /**

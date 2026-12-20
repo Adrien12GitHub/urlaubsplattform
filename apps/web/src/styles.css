@@ -594,3 +594,55 @@ legend {
     align-items: end;
   }
 }
+
+/* Maske 2 */
+.offer {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.offer p {
+  margin: 0;
+}
+
+.offer-title {
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--navy);
+}
+
+.offer-price strong {
+  font-size: 1.35rem;
+  color: var(--navy);
+}
+
+.badge.ok {
+  border-color: #1b5e20;
+  color: #1b5e20;
+  background: #e8f5e9;
+}
+
+.badge.warn {
+  border-color: var(--error);
+  color: var(--error);
+  background: #fdecee;
+}
+
+.chosen {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.chosen p {
+  margin: 0;
+}
+
+.small-heading {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 1rem;
+  color: var(--navy);
+}
+
+.bookings .hint {
+  margin-top: 0.15rem;
+}

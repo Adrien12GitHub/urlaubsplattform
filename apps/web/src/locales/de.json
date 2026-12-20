@@ -97,7 +97,6 @@
     "until": "bis {{date}}",
     "voteNow": "Jetzt abstimmen",
     "viewVote": "Abstimmung ansehen",
-    "offersComing": "Die Angebote stellen wir in der nächsten Ausbaustufe bereit.",
     "nothingToDo": "Gerade ist nichts zu tun. Wir melden uns.",
     "participants": "Wer fährt mit",
     "you": "du",
@@ -111,7 +110,11 @@
     "history": "Verlauf",
     "noHistory": "Noch nichts passiert.",
     "delete": "Reise löschen",
-    "confirmDelete": "Reise wirklich löschen? Das lässt sich nicht rückgängig machen."
+    "confirmDelete": "Reise wirklich löschen? Das lässt sich nicht rückgängig machen.",
+    "compareOffers": "Angebote vergleichen",
+    "organizerComparing": "Die Organisation vergleicht gerade die Angebote.",
+    "paymentComing": "Die Zahlungslinks verschicken wir in der nächsten Ausbaustufe.",
+    "ourTrip": "Eure Reise"
   },
   "history": {
     "trip": {
@@ -135,6 +138,22 @@
     },
     "activity": {
       "added": "{{actor}} hat eine Idee: {{text}}"
+    },
+    "offer": {
+      "chosen": "{{actor}} hat ein Angebot gewählt: {{name}}"
+    },
+    "offers": {
+      "refreshed": "{{actor}} hat Angebote geladen."
+    },
+    "budget": {
+      "raised": "{{actor}} hat das Budget erhöht."
+    },
+    "booking": {
+      "reserved": "{{name}} hat reserviert.",
+      "failed": "{{name}} konnte nicht reservieren."
+    },
+    "outbox": {
+      "failed": "Ein Auftrag an einen Partner ist endgültig fehlgeschlagen."
     }
   },
   "vote": {
@@ -201,6 +220,49 @@
     "datePast": "Der Termin muss in der Zukunft liegen.",
     "tooManyNights": "Höchstens 14 Nächte.",
     "beforeVoteEnd": "Der Termin muss nach dem Ende der Abstimmung beginnen.",
-    "activityLength": "Bitte 2 bis 120 Zeichen."
+    "activityLength": "Bitte 2 bis 120 Zeichen.",
+    "offerExpired": "Die Preisgarantie ist abgelaufen. Wir haben die Angebote neu geladen.",
+    "offerSoldOut": "Dieses Angebot ist leider ausgebucht. Die Liste ist aktualisiert.",
+    "offerOutdated": "Die Gruppe hat sich geändert. Wir haben die Preise neu berechnet.",
+    "offerOverBudget": "Dieses Angebot liegt über dem Budget.",
+    "budgetNotHigher": "Das neue Budget muss höher sein als das bisherige."
+  },
+  "offers": {
+    "title": "Angebote vergleichen",
+    "budget": "Euer Budget: {{amount}} pro Person, inklusive Bahn",
+    "loading": "Angebote werden geladen …",
+    "nothingInBudget": "Kein Angebot passt ins Budget.",
+    "raiseBudget": "Budget auf {{amount}} erhöhen",
+    "budgetRaised": "Budget erhöht. Die Angebote sind aktualisiert.",
+    "refresh": "Angebote neu laden",
+    "rating": "{{rating}} von 5",
+    "train": "{{train}} · {{from}} {{departure}} → {{to}} {{arrival}} · Gleis {{platform}}",
+    "perPerson": "{{amount}} pro Person",
+    "inBudget": "Im Budget",
+    "overBudget": "Über dem Budget",
+    "outdated": "Die Gruppe hat sich geändert – bitte neu laden.",
+    "guaranteedUntil": "Preis gesichert bis {{time}} Uhr",
+    "expired": "Preisgarantie abgelaufen",
+    "choose": "Angebot wählen & buchen ({{amount}})"
+  },
+  "rooms": {
+    "dorm": "Mehrbettzimmer für die Gruppe",
+    "family": "Familienzimmer",
+    "double": "Doppelzimmer"
+  },
+  "bookings": {
+    "title": "Buchungen",
+    "kind": {
+      "ACCOMMODATION": "Unterkunft",
+      "RAIL": "Bahn"
+    },
+    "status": {
+      "RESERVED": "Reserviert",
+      "CONFIRMED": "Bestätigt",
+      "FAILED": "Fehlgeschlagen – wir kümmern uns",
+      "CANCELLED": "Storniert"
+    },
+    "until": "bis {{date}}",
+    "requested": "Angefragt …"
   }
 }

@@ -99,6 +99,9 @@ model Trip {
   participations       Participation[]
   proposals            DateProposal[]
   auditEntries         AuditLogEntry[]
+  offers               Offer[]
+  bookings             Booking[]
+  outboxMessages       OutboxMessage[]
 
   @@map("trip")
 }
@@ -162,4 +165,115 @@ model AuditLogEntry {
 
   @@index([tripId, createdAt])
   @@map("audit_log_entry")
+}
+
+enum ServiceKind {
+  ACCOMMODATION
+  RAIL
+}
+
+enum BookingStatus {
+  RESERVED
+  CONFIRMED
+  FAILED
+  CANCELLED
+}
+
+enum OutboxStatus {
+  WAITING
+  SENT
+  FAILED
+}
+
+/// Stammdaten: Unterkunfts- und Bahnpartner. Provisionssatz sieht nur das Backoffice (Fußnote ³).
+model Partner {
+  id                        String      @id @default(uuid()) @db.Uuid
+  name                      String      @unique
+  kind                      ServiceKind
+  /// Bewertung in Zehnteln (43 = 4,3 Sterne)
+  ratingTenths              Int         @map("rating_tenths")
+  /// Provisionssatz in Basispunkten (1000 = 10 %)
+  commissionRateBasisPoints Int         @map("commission_rate_basis_points")
+  accommodationOffers       Offer[]     @relation("OfferAccommodation")
+  trainOffers               Offer[]     @relation("OfferTrain")
+  bookings                  Booking[]
+
+  @@map("partner")
+}
+
+/// Angebot aus dem Angebotskatalog (Aufgabe 5); Preis 30 Minuten gesichert.
+model Offer {
+  id                       String    @id @default(uuid()) @db.Uuid
+  tripId                   String    @map("trip_id") @db.Uuid
+  trip                     Trip      @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  accommodationPartnerId   String    @map("accommodation_partner_id") @db.Uuid
+  accommodationPartner     Partner   @relation("OfferAccommodation", fields: [accommodationPartnerId], references: [id])
+  room                     String
+  accommodationPriceCents  Int       @map("accommodation_price_cents")
+  trainPartnerId           String    @map("train_partner_id") @db.Uuid
+  trainPartner             Partner   @relation("OfferTrain", fields: [trainPartnerId], references: [id])
+  train                    String
+  /// Ortszeit am Abreisetag, z. B. "14:12"
+  departureTime            String    @map("departure_time")
+  arrivalTime              String    @map("arrival_time")
+  fromStation              String    @map("from_station")
+  toStation                String    @map("to_station")
+  platform                 String
+  trainPricePerPersonCents Int       @map("train_price_per_person_cents")
+  /// Gruppengröße bei der Preisberechnung; ändert sie sich, ist das Angebot veraltet
+  participantCount         Int       @map("participant_count")
+  priceGuaranteedUntil     DateTime  @map("price_guaranteed_until")
+  chosenAt                 DateTime? @map("chosen_at")
+  createdAt                DateTime  @default(now()) @map("created_at")
+  bookings                 Booking[]
+
+  @@index([tripId])
+  @@map("offer")
+}
+
+/// Buchung je Leistung (Unterkunft, Bahn) aus dem gewählten Angebot. Wird nie gelöscht, nur Statuswechsel.
+model Booking {
+  id               String        @id @default(uuid()) @db.Uuid
+  tripId           String        @map("trip_id") @db.Uuid
+  trip             Trip          @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  offerId          String        @map("offer_id") @db.Uuid
+  offer            Offer         @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  partnerId        String        @map("partner_id") @db.Uuid
+  partner          Partner       @relation(fields: [partnerId], references: [id])
+  kind             ServiceKind
+  amountCents      Int           @map("amount_cents")
+  status           BookingStatus
+  reservedUntil    DateTime?     @map("reserved_until")
+  /// Buchungsnummer des Partners
+  partnerReference String?       @map("partner_reference")
+  /// Ticket bzw. Reservierungsbeleg für die Reisenden
+  ticket           String?
+  failureReason    String?       @map("failure_reason")
+  createdAt        DateTime      @default(now()) @map("created_at")
+  updatedAt        DateTime      @updatedAt @map("updated_at")
+
+  @@unique([offerId, kind])
+  @@map("booking")
+}
+
+/// Outbox für Service- und Sendeaufgaben: in derselben Transaktion wie der Prozesszustand gespeichert,
+/// danach von einem Worker mit Wiederholung ausgeführt.
+model OutboxMessage {
+  id             String       @id @default(uuid()) @db.Uuid
+  tripId         String?      @map("trip_id") @db.Uuid
+  trip           Trip?        @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  /// Name der Service-Aufgabe, z. B. reserveAccommodation
+  type           String
+  payload        Json
+  status         OutboxStatus @default(WAITING)
+  attempts       Int          @default(0)
+  nextAttemptAt  DateTime     @default(now()) @map("next_attempt_at")
+  lastError      String?      @map("last_error")
+  /// Wird an den Partner weitergegeben: Wiederholungen führen nichts doppelt aus
+  idempotencyKey String       @unique @map("idempotency_key")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  sentAt         DateTime?    @map("sent_at")
+
+  @@index([status, nextAttemptAt])
+  @@map("outbox_message")
 }
