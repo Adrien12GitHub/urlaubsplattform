@@ -2,7 +2,7 @@
 <!--
   Urlaubsreise über die Plattform planen und buchen · Version 1.0 (App)
   Abgeleitet aus BPMN v0.3 (Prototyp). Abweichungen: docs/03-prozessmodell.md, Abschnitt "Abweichungen".
-  Ausführung: bpmn-engine (ADR 0001). Bedingungen lesen aus environment.output, das die API vor dem Signal setzt.
+  Ausführung: bpmn-engine (ADR 0001). Bedingungen und Service-Aufgaben rufen benannte Dienste (environment.services), die die Domäne bereitstellt.
 -->
 <bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
                   xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
@@ -116,11 +116,11 @@
       <bpmn:outgoing>Flow_12_Nein</bpmn:outgoing>
       <bpmn:outgoing>Flow_13_Ja</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:serviceTask id="Task_6_UnterkunftBuchen" name="6 · Unterkunft buchen">
+    <bpmn:serviceTask id="Task_6_UnterkunftBuchen" name="6 · Unterkunft buchen" implementation="${environment.services.reserveAccommodation}">
       <bpmn:incoming>Flow_13_Ja</bpmn:incoming>
       <bpmn:outgoing>Flow_14</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:serviceTask id="Task_7_ZugticketBuchen" name="7 · Zugticket für alle buchen">
+    <bpmn:serviceTask id="Task_7_ZugticketBuchen" name="7 · Zugticket für alle buchen" implementation="${environment.services.reserveTrainTickets}">
       <bpmn:incoming>Flow_14</bpmn:incoming>
       <bpmn:outgoing>Flow_15</bpmn:outgoing>
     </bpmn:serviceTask>
@@ -141,7 +141,7 @@
       <bpmn:incoming>Flow_18_Geklaert</bpmn:incoming>
       <bpmn:outgoing>Flow_19</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:serviceTask id="Task_BuchungenBestaetigen" name="Buchungen bestätigen">
+    <bpmn:serviceTask id="Task_BuchungenBestaetigen" name="Buchungen bestätigen" implementation="${environment.services.confirmBookings}">
       <bpmn:incoming>Flow_19</bpmn:incoming>
       <bpmn:outgoing>Flow_20</bpmn:outgoing>
     </bpmn:serviceTask>
@@ -154,7 +154,7 @@
       <bpmn:incoming>Flow_21</bpmn:incoming>
       <bpmn:outgoing>Flow_22</bpmn:outgoing>
     </bpmn:userTask>
-    <bpmn:sendTask id="Task_TreffpunktSenden" name="Treffpunkt an alle senden">
+    <bpmn:sendTask id="Task_TreffpunktSenden" name="Treffpunkt an alle senden" implementation="${environment.services.sendMeetingPoint}">
       <bpmn:incoming>Flow_22</bpmn:incoming>
       <bpmn:outgoing>Flow_23</bpmn:outgoing>
     </bpmn:sendTask>
@@ -174,14 +174,14 @@
     <bpmn:sequenceFlow id="Flow_06" sourceRef="Task_4_AktivitaetenUeberlegen" targetRef="Gateway_AlleZufrieden" />
     <bpmn:sequenceFlow id="Flow_07_Nein" name="Nein" sourceRef="Gateway_AlleZufrieden" targetRef="Gateway_MergeAbstimmung" />
     <bpmn:sequenceFlow id="Flow_08_Ja" name="Ja" sourceRef="Gateway_AlleZufrieden" targetRef="Event_ReiseplanSteht">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${environment.output.alleZufrieden}</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${environment.services.alleZufrieden}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_09" sourceRef="Event_ReiseplanSteht" targetRef="Gateway_MergeVergleich" />
     <bpmn:sequenceFlow id="Flow_10" sourceRef="Gateway_MergeVergleich" targetRef="Task_5_AngeboteVergleichen" />
     <bpmn:sequenceFlow id="Flow_11" sourceRef="Task_5_AngeboteVergleichen" targetRef="Gateway_PreislichInOrdnung" />
     <bpmn:sequenceFlow id="Flow_12_Nein" name="Nein" sourceRef="Gateway_PreislichInOrdnung" targetRef="Gateway_MergeVergleich" />
     <bpmn:sequenceFlow id="Flow_13_Ja" name="Ja" sourceRef="Gateway_PreislichInOrdnung" targetRef="Task_6_UnterkunftBuchen">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${environment.output.angebotGewaehlt}</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${environment.services.angebotGewaehlt}</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_14" sourceRef="Task_6_UnterkunftBuchen" targetRef="Task_7_ZugticketBuchen" />
     <bpmn:sequenceFlow id="Flow_15" sourceRef="Task_7_ZugticketBuchen" targetRef="Call_ZahlungAbwickeln" />
@@ -197,11 +197,11 @@
   </bpmn:process>
 
   <!-- ===================== Aufgerufener Prozess: Zahlung abwickeln ===================== -->
-  <bpmn:process id="Process_ZahlungAbwickeln" name="Zahlung abwickeln" isExecutable="true">
+  <bpmn:process id="Process_ZahlungAbwickeln" name="Zahlung abwickeln" isExecutable="false">
     <bpmn:startEvent id="Z_Start" name="Buchungen reserviert">
       <bpmn:outgoing>Z_Flow_01</bpmn:outgoing>
     </bpmn:startEvent>
-    <bpmn:sendTask id="Z_Task_ZahlungslinksSenden" name="Zahlungslinks an alle senden (ein Anteil je Teilnahme)">
+    <bpmn:sendTask id="Z_Task_ZahlungslinksSenden" name="Zahlungslinks an alle senden (ein Anteil je Teilnahme)" implementation="${environment.services.sendPaymentLinks}">
       <bpmn:incoming>Z_Flow_01</bpmn:incoming>
       <bpmn:outgoing>Z_Flow_02</bpmn:outgoing>
     </bpmn:sendTask>
