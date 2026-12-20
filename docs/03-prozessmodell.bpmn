@@ -1,0 +1,458 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Urlaubsreise über die Plattform planen und buchen · Version 1.0 (App)
+  Abgeleitet aus BPMN v0.3 (Prototyp). Abweichungen: docs/03-prozessmodell.md, Abschnitt "Abweichungen".
+  Ausführung: bpmn-engine (ADR 0001). Bedingungen lesen aus environment.output, das die API vor dem Signal setzt.
+-->
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+                  xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI"
+                  xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+                  xmlns:di="http://www.omg.org/spec/DD/20100524/DI"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  id="Definitions_Urlaubsreise"
+                  targetNamespace="https://github.com/Adrien12GitHub/urlaubsplattform/bpmn">
+
+  <bpmn:error id="Error_ZahlungGescheitert" name="Zahlung oder Buchung scheitert" errorCode="ZAHLUNG_GESCHEITERT" />
+  <bpmn:message id="Message_AlleAnteileBezahlt" name="Alle Anteile bezahlt" />
+  <bpmn:message id="Message_FallEroeffnet" name="Supportfall eröffnet" />
+  <bpmn:message id="Message_ReiseGebucht" name="Reise gebucht" />
+
+  <!-- ===================== Kollaboration ===================== -->
+  <bpmn:collaboration id="Collaboration_Urlaubsreise">
+    <bpmn:participant id="Participant_Plattform" name="Urlaubsreise über die Plattform planen und buchen" processRef="Process_Urlaubsreise" />
+    <bpmn:participant id="Participant_Unterkunft" name="Unterkunftsanbieter" />
+    <bpmn:participant id="Participant_Bahn" name="Bahnunternehmen" />
+    <bpmn:participant id="Participant_Provision" name="Provisionsabrechnung" />
+    <bpmn:participant id="Participant_Benachrichtigung" name="Benachrichtigungsdienst" />
+
+    <bpmn:messageFlow id="MF_Buchungsanfrage" name="Buchungsanfrage" sourceRef="Task_6_UnterkunftBuchen" targetRef="Participant_Unterkunft" />
+    <bpmn:messageFlow id="MF_Unterkunft_Bestaetigung" name="Bestätigung" sourceRef="Participant_Unterkunft" targetRef="Task_6_UnterkunftBuchen" />
+    <bpmn:messageFlow id="MF_Ticketbestellung" name="Ticketbestellung" sourceRef="Task_7_ZugticketBuchen" targetRef="Participant_Bahn" />
+    <bpmn:messageFlow id="MF_Tickets" name="Tickets" sourceRef="Participant_Bahn" targetRef="Task_7_ZugticketBuchen" />
+    <bpmn:messageFlow id="MF_Buchungsdaten" name="Buchungsdaten" sourceRef="Event_ReiseGebucht" targetRef="Participant_Provision" />
+    <bpmn:messageFlow id="MF_Treffpunkt" name="Treffpunkt, Uhrzeit, Zugdaten" sourceRef="Task_TreffpunktSenden" targetRef="Participant_Benachrichtigung" />
+  </bpmn:collaboration>
+
+  <!-- ===================== Hauptprozess ===================== -->
+  <bpmn:process id="Process_Urlaubsreise" name="Urlaubsreise planen und buchen" isExecutable="true">
+    <bpmn:laneSet id="LaneSet_Urlaubsreise">
+      <bpmn:lane id="Lane_Reisegruppe" name="Reisegruppe">
+        <bpmn:flowNodeRef>Start_WirFahrenWeg</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_MergeAbstimmung</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_1_ReisedatumAuswaehlen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_2_ReisedauerAuswaehlen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_3_ReisezielAuswaehlen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_4_AktivitaetenUeberlegen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_AlleZufrieden</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_9_AmBahnhofTreffen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>End_AlleSitzenImZug</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Organisator" name="Organisator/in">
+        <bpmn:flowNodeRef>Event_ReiseplanSteht</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_MergeVergleich</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_5_AngeboteVergleichen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_PreislichInOrdnung</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_8_TreffpunktFestlegen</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Plattform" name="Buchungsplattform">
+        <bpmn:flowNodeRef>Task_6_UnterkunftBuchen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_7_ZugticketBuchen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Call_ZahlungAbwickeln</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Boundary_ZahlungGescheitert</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Gateway_MergeGeklaert</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_BuchungenBestaetigen</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Event_ReiseGebucht</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Task_TreffpunktSenden</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_Buchungsmanagement" name="Buchungsmanagement">
+        <bpmn:flowNodeRef>Task_10_FehlgeschlageneBuchungKlaeren</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+
+    <bpmn:startEvent id="Start_WirFahrenWeg" name="Wir fahren weg">
+      <bpmn:outgoing>Flow_01</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:exclusiveGateway id="Gateway_MergeAbstimmung">
+      <bpmn:incoming>Flow_01</bpmn:incoming>
+      <bpmn:incoming>Flow_07_Nein</bpmn:incoming>
+      <bpmn:outgoing>Flow_02</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Task_1_ReisedatumAuswaehlen" name="1 · Reisedatum auswählen">
+      <bpmn:incoming>Flow_02</bpmn:incoming>
+      <bpmn:outgoing>Flow_03</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_2_ReisedauerAuswaehlen" name="2 · Reisedauer auswählen">
+      <bpmn:incoming>Flow_03</bpmn:incoming>
+      <bpmn:outgoing>Flow_04</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_3_ReisezielAuswaehlen" name="3 · Reiseziel auswählen">
+      <bpmn:incoming>Flow_04</bpmn:incoming>
+      <bpmn:outgoing>Flow_05</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:userTask id="Task_4_AktivitaetenUeberlegen" name="4 · Mögliche Aktivitäten überlegen">
+      <bpmn:incoming>Flow_05</bpmn:incoming>
+      <bpmn:outgoing>Flow_06</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Gateway_AlleZufrieden" name="Sind alle zufrieden?" default="Flow_07_Nein">
+      <bpmn:incoming>Flow_06</bpmn:incoming>
+      <bpmn:outgoing>Flow_07_Nein</bpmn:outgoing>
+      <bpmn:outgoing>Flow_08_Ja</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:intermediateThrowEvent id="Event_ReiseplanSteht" name="Reiseplan steht">
+      <bpmn:incoming>Flow_08_Ja</bpmn:incoming>
+      <bpmn:outgoing>Flow_09</bpmn:outgoing>
+    </bpmn:intermediateThrowEvent>
+    <bpmn:exclusiveGateway id="Gateway_MergeVergleich">
+      <bpmn:incoming>Flow_09</bpmn:incoming>
+      <bpmn:incoming>Flow_12_Nein</bpmn:incoming>
+      <bpmn:outgoing>Flow_10</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="Task_5_AngeboteVergleichen" name="5 · Angebote vergleichen">
+      <bpmn:incoming>Flow_10</bpmn:incoming>
+      <bpmn:outgoing>Flow_11</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Gateway_PreislichInOrdnung" name="Preislich in Ordnung?" default="Flow_12_Nein">
+      <bpmn:incoming>Flow_11</bpmn:incoming>
+      <bpmn:outgoing>Flow_12_Nein</bpmn:outgoing>
+      <bpmn:outgoing>Flow_13_Ja</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Task_6_UnterkunftBuchen" name="6 · Unterkunft buchen">
+      <bpmn:incoming>Flow_13_Ja</bpmn:incoming>
+      <bpmn:outgoing>Flow_14</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Task_7_ZugticketBuchen" name="7 · Zugticket für alle buchen">
+      <bpmn:incoming>Flow_14</bpmn:incoming>
+      <bpmn:outgoing>Flow_15</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:callActivity id="Call_ZahlungAbwickeln" name="Zahlung abwickeln" calledElement="Process_ZahlungAbwickeln">
+      <bpmn:incoming>Flow_15</bpmn:incoming>
+      <bpmn:outgoing>Flow_16</bpmn:outgoing>
+    </bpmn:callActivity>
+    <bpmn:boundaryEvent id="Boundary_ZahlungGescheitert" name="Zahlung oder Buchung scheitert" attachedToRef="Call_ZahlungAbwickeln">
+      <bpmn:outgoing>Flow_17</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="ErrorDef_Boundary" errorRef="Error_ZahlungGescheitert" />
+    </bpmn:boundaryEvent>
+    <bpmn:userTask id="Task_10_FehlgeschlageneBuchungKlaeren" name="10 · Fehlgeschlagene Buchung klären">
+      <bpmn:incoming>Flow_17</bpmn:incoming>
+      <bpmn:outgoing>Flow_18_Geklaert</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="Gateway_MergeGeklaert">
+      <bpmn:incoming>Flow_16</bpmn:incoming>
+      <bpmn:incoming>Flow_18_Geklaert</bpmn:incoming>
+      <bpmn:outgoing>Flow_19</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Task_BuchungenBestaetigen" name="Buchungen bestätigen">
+      <bpmn:incoming>Flow_19</bpmn:incoming>
+      <bpmn:outgoing>Flow_20</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:intermediateThrowEvent id="Event_ReiseGebucht" name="Reise gebucht">
+      <bpmn:incoming>Flow_20</bpmn:incoming>
+      <bpmn:outgoing>Flow_21</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="MsgDef_ReiseGebucht" messageRef="Message_ReiseGebucht" />
+    </bpmn:intermediateThrowEvent>
+    <bpmn:userTask id="Task_8_TreffpunktFestlegen" name="8 · Treffpunkt und Uhrzeit festlegen">
+      <bpmn:incoming>Flow_21</bpmn:incoming>
+      <bpmn:outgoing>Flow_22</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:sendTask id="Task_TreffpunktSenden" name="Treffpunkt an alle senden">
+      <bpmn:incoming>Flow_22</bpmn:incoming>
+      <bpmn:outgoing>Flow_23</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:manualTask id="Task_9_AmBahnhofTreffen" name="9 · Am Bahnhof treffen und in den Zug einsteigen">
+      <bpmn:incoming>Flow_23</bpmn:incoming>
+      <bpmn:outgoing>Flow_24</bpmn:outgoing>
+    </bpmn:manualTask>
+    <bpmn:endEvent id="End_AlleSitzenImZug" name="Alle sitzen im Zug">
+      <bpmn:incoming>Flow_24</bpmn:incoming>
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="Flow_01" sourceRef="Start_WirFahrenWeg" targetRef="Gateway_MergeAbstimmung" />
+    <bpmn:sequenceFlow id="Flow_02" sourceRef="Gateway_MergeAbstimmung" targetRef="Task_1_ReisedatumAuswaehlen" />
+    <bpmn:sequenceFlow id="Flow_03" sourceRef="Task_1_ReisedatumAuswaehlen" targetRef="Task_2_ReisedauerAuswaehlen" />
+    <bpmn:sequenceFlow id="Flow_04" sourceRef="Task_2_ReisedauerAuswaehlen" targetRef="Task_3_ReisezielAuswaehlen" />
+    <bpmn:sequenceFlow id="Flow_05" sourceRef="Task_3_ReisezielAuswaehlen" targetRef="Task_4_AktivitaetenUeberlegen" />
+    <bpmn:sequenceFlow id="Flow_06" sourceRef="Task_4_AktivitaetenUeberlegen" targetRef="Gateway_AlleZufrieden" />
+    <bpmn:sequenceFlow id="Flow_07_Nein" name="Nein" sourceRef="Gateway_AlleZufrieden" targetRef="Gateway_MergeAbstimmung" />
+    <bpmn:sequenceFlow id="Flow_08_Ja" name="Ja" sourceRef="Gateway_AlleZufrieden" targetRef="Event_ReiseplanSteht">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${environment.output.alleZufrieden}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_09" sourceRef="Event_ReiseplanSteht" targetRef="Gateway_MergeVergleich" />
+    <bpmn:sequenceFlow id="Flow_10" sourceRef="Gateway_MergeVergleich" targetRef="Task_5_AngeboteVergleichen" />
+    <bpmn:sequenceFlow id="Flow_11" sourceRef="Task_5_AngeboteVergleichen" targetRef="Gateway_PreislichInOrdnung" />
+    <bpmn:sequenceFlow id="Flow_12_Nein" name="Nein" sourceRef="Gateway_PreislichInOrdnung" targetRef="Gateway_MergeVergleich" />
+    <bpmn:sequenceFlow id="Flow_13_Ja" name="Ja" sourceRef="Gateway_PreislichInOrdnung" targetRef="Task_6_UnterkunftBuchen">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${environment.output.angebotGewaehlt}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="Flow_14" sourceRef="Task_6_UnterkunftBuchen" targetRef="Task_7_ZugticketBuchen" />
+    <bpmn:sequenceFlow id="Flow_15" sourceRef="Task_7_ZugticketBuchen" targetRef="Call_ZahlungAbwickeln" />
+    <bpmn:sequenceFlow id="Flow_16" sourceRef="Call_ZahlungAbwickeln" targetRef="Gateway_MergeGeklaert" />
+    <bpmn:sequenceFlow id="Flow_17" sourceRef="Boundary_ZahlungGescheitert" targetRef="Task_10_FehlgeschlageneBuchungKlaeren" />
+    <bpmn:sequenceFlow id="Flow_18_Geklaert" name="geklärt" sourceRef="Task_10_FehlgeschlageneBuchungKlaeren" targetRef="Gateway_MergeGeklaert" />
+    <bpmn:sequenceFlow id="Flow_19" sourceRef="Gateway_MergeGeklaert" targetRef="Task_BuchungenBestaetigen" />
+    <bpmn:sequenceFlow id="Flow_20" sourceRef="Task_BuchungenBestaetigen" targetRef="Event_ReiseGebucht" />
+    <bpmn:sequenceFlow id="Flow_21" sourceRef="Event_ReiseGebucht" targetRef="Task_8_TreffpunktFestlegen" />
+    <bpmn:sequenceFlow id="Flow_22" sourceRef="Task_8_TreffpunktFestlegen" targetRef="Task_TreffpunktSenden" />
+    <bpmn:sequenceFlow id="Flow_23" sourceRef="Task_TreffpunktSenden" targetRef="Task_9_AmBahnhofTreffen" />
+    <bpmn:sequenceFlow id="Flow_24" sourceRef="Task_9_AmBahnhofTreffen" targetRef="End_AlleSitzenImZug" />
+  </bpmn:process>
+
+  <!-- ===================== Aufgerufener Prozess: Zahlung abwickeln ===================== -->
+  <bpmn:process id="Process_ZahlungAbwickeln" name="Zahlung abwickeln" isExecutable="true">
+    <bpmn:startEvent id="Z_Start" name="Buchungen reserviert">
+      <bpmn:outgoing>Z_Flow_01</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:sendTask id="Z_Task_ZahlungslinksSenden" name="Zahlungslinks an alle senden (ein Anteil je Teilnahme)">
+      <bpmn:incoming>Z_Flow_01</bpmn:incoming>
+      <bpmn:outgoing>Z_Flow_02</bpmn:outgoing>
+    </bpmn:sendTask>
+    <bpmn:eventBasedGateway id="Z_Gateway_Warten">
+      <bpmn:incoming>Z_Flow_02</bpmn:incoming>
+      <bpmn:outgoing>Z_Flow_03</bpmn:outgoing>
+      <bpmn:outgoing>Z_Flow_04</bpmn:outgoing>
+      <bpmn:outgoing>Z_Flow_05</bpmn:outgoing>
+    </bpmn:eventBasedGateway>
+    <bpmn:intermediateCatchEvent id="Z_Event_AlleBezahlt" name="Alle Anteile bezahlt">
+      <bpmn:incoming>Z_Flow_03</bpmn:incoming>
+      <bpmn:outgoing>Z_Flow_06</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="Z_MsgDef_AlleBezahlt" messageRef="Message_AlleAnteileBezahlt" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="Z_Event_FallEroeffnet" name="Supportfall eröffnet">
+      <bpmn:incoming>Z_Flow_04</bpmn:incoming>
+      <bpmn:outgoing>Z_Flow_07</bpmn:outgoing>
+      <bpmn:messageEventDefinition id="Z_MsgDef_Fall" messageRef="Message_FallEroeffnet" />
+    </bpmn:intermediateCatchEvent>
+    <bpmn:intermediateCatchEvent id="Z_Event_Frist" name="48 Std. ohne vollständige Zahlung">
+      <bpmn:incoming>Z_Flow_05</bpmn:incoming>
+      <bpmn:outgoing>Z_Flow_08</bpmn:outgoing>
+      <bpmn:timerEventDefinition id="Z_TimerDef_Frist">
+        <bpmn:timeDuration xsi:type="bpmn:tFormalExpression">PT48H</bpmn:timeDuration>
+      </bpmn:timerEventDefinition>
+    </bpmn:intermediateCatchEvent>
+    <bpmn:endEvent id="Z_End_Bezahlt" name="Zahlung abgewickelt">
+      <bpmn:incoming>Z_Flow_06</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="Z_End_FehlerFall" name="Zahlung gescheitert">
+      <bpmn:incoming>Z_Flow_07</bpmn:incoming>
+      <bpmn:errorEventDefinition id="Z_ErrDef_Fall" errorRef="Error_ZahlungGescheitert" />
+    </bpmn:endEvent>
+    <bpmn:endEvent id="Z_End_FehlerFrist" name="Zahlung gescheitert">
+      <bpmn:incoming>Z_Flow_08</bpmn:incoming>
+      <bpmn:errorEventDefinition id="Z_ErrDef_Frist" errorRef="Error_ZahlungGescheitert" />
+    </bpmn:endEvent>
+
+    <bpmn:sequenceFlow id="Z_Flow_01" sourceRef="Z_Start" targetRef="Z_Task_ZahlungslinksSenden" />
+    <bpmn:sequenceFlow id="Z_Flow_02" sourceRef="Z_Task_ZahlungslinksSenden" targetRef="Z_Gateway_Warten" />
+    <bpmn:sequenceFlow id="Z_Flow_03" sourceRef="Z_Gateway_Warten" targetRef="Z_Event_AlleBezahlt" />
+    <bpmn:sequenceFlow id="Z_Flow_04" sourceRef="Z_Gateway_Warten" targetRef="Z_Event_FallEroeffnet" />
+    <bpmn:sequenceFlow id="Z_Flow_05" sourceRef="Z_Gateway_Warten" targetRef="Z_Event_Frist" />
+    <bpmn:sequenceFlow id="Z_Flow_06" sourceRef="Z_Event_AlleBezahlt" targetRef="Z_End_Bezahlt" />
+    <bpmn:sequenceFlow id="Z_Flow_07" sourceRef="Z_Event_FallEroeffnet" targetRef="Z_End_FehlerFall" />
+    <bpmn:sequenceFlow id="Z_Flow_08" sourceRef="Z_Event_Frist" targetRef="Z_End_FehlerFrist" />
+  </bpmn:process>
+
+  <!-- ===================== Diagramm: Hauptprozess ===================== -->
+  <bpmndi:BPMNDiagram id="Diagram_Urlaubsreise" name="Urlaubsreise planen und buchen">
+    <bpmndi:BPMNPlane id="Plane_Urlaubsreise" bpmnElement="Collaboration_Urlaubsreise">
+      <bpmndi:BPMNShape id="Participant_Plattform_di" bpmnElement="Participant_Plattform" isHorizontal="true">
+        <dc:Bounds x="100" y="50" width="2420" height="600" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Reisegruppe_di" bpmnElement="Lane_Reisegruppe" isHorizontal="true">
+        <dc:Bounds x="130" y="50" width="2390" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Organisator_di" bpmnElement="Lane_Organisator" isHorizontal="true">
+        <dc:Bounds x="130" y="200" width="2390" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Plattform_di" bpmnElement="Lane_Plattform" isHorizontal="true">
+        <dc:Bounds x="130" y="350" width="2390" height="150" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Lane_Buchungsmanagement_di" bpmnElement="Lane_Buchungsmanagement" isHorizontal="true">
+        <dc:Bounds x="130" y="500" width="2390" height="150" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Start_WirFahrenWeg_di" bpmnElement="Start_WirFahrenWeg">
+        <dc:Bounds x="180" y="107" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="161" y="150" width="74" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_MergeAbstimmung_di" bpmnElement="Gateway_MergeAbstimmung" isMarkerVisible="true">
+        <dc:Bounds x="250" y="100" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_1_di" bpmnElement="Task_1_ReisedatumAuswaehlen">
+        <dc:Bounds x="330" y="85" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_2_di" bpmnElement="Task_2_ReisedauerAuswaehlen">
+        <dc:Bounds x="470" y="85" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_3_di" bpmnElement="Task_3_ReisezielAuswaehlen">
+        <dc:Bounds x="610" y="85" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_4_di" bpmnElement="Task_4_AktivitaetenUeberlegen">
+        <dc:Bounds x="750" y="85" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_AlleZufrieden_di" bpmnElement="Gateway_AlleZufrieden" isMarkerVisible="true">
+        <dc:Bounds x="900" y="100" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="955" y="150" width="96" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_ReiseplanSteht_di" bpmnElement="Event_ReiseplanSteht">
+        <dc:Bounds x="907" y="257" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="888" y="300" width="74" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_MergeVergleich_di" bpmnElement="Gateway_MergeVergleich" isMarkerVisible="true">
+        <dc:Bounds x="980" y="250" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_5_di" bpmnElement="Task_5_AngeboteVergleichen">
+        <dc:Bounds x="1060" y="235" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_PreislichInOrdnung_di" bpmnElement="Gateway_PreislichInOrdnung" isMarkerVisible="true">
+        <dc:Bounds x="1210" y="250" width="50" height="50" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1185" y="222" width="100" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_6_di" bpmnElement="Task_6_UnterkunftBuchen">
+        <dc:Bounds x="1290" y="385" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_7_di" bpmnElement="Task_7_ZugticketBuchen">
+        <dc:Bounds x="1430" y="385" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Call_ZahlungAbwickeln_di" bpmnElement="Call_ZahlungAbwickeln">
+        <dc:Bounds x="1570" y="385" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Boundary_ZahlungGescheitert_di" bpmnElement="Boundary_ZahlungGescheitert">
+        <dc:Bounds x="1602" y="447" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1500" y="486" width="100" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_10_di" bpmnElement="Task_10_FehlgeschlageneBuchungKlaeren">
+        <dc:Bounds x="1570" y="535" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Gateway_MergeGeklaert_di" bpmnElement="Gateway_MergeGeklaert" isMarkerVisible="true">
+        <dc:Bounds x="1720" y="400" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_BuchungenBestaetigen_di" bpmnElement="Task_BuchungenBestaetigen">
+        <dc:Bounds x="1800" y="385" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Event_ReiseGebucht_di" bpmnElement="Event_ReiseGebucht">
+        <dc:Bounds x="1942" y="407" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1985" y="440" width="70" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_8_di" bpmnElement="Task_8_TreffpunktFestlegen">
+        <dc:Bounds x="2010" y="235" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_TreffpunktSenden_di" bpmnElement="Task_TreffpunktSenden">
+        <dc:Bounds x="2160" y="385" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Task_9_di" bpmnElement="Task_9_AmBahnhofTreffen">
+        <dc:Bounds x="2300" y="85" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="End_AlleSitzenImZug_di" bpmnElement="End_AlleSitzenImZug">
+        <dc:Bounds x="2442" y="107" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="2415" y="150" width="90" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNShape id="Participant_Unterkunft_di" bpmnElement="Participant_Unterkunft" isHorizontal="true">
+        <dc:Bounds x="1250" y="700" width="180" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_Bahn_di" bpmnElement="Participant_Bahn" isHorizontal="true">
+        <dc:Bounds x="1440" y="700" width="180" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_Provision_di" bpmnElement="Participant_Provision" isHorizontal="true">
+        <dc:Bounds x="1870" y="700" width="180" height="60" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Participant_Benachrichtigung_di" bpmnElement="Participant_Benachrichtigung" isHorizontal="true">
+        <dc:Bounds x="2120" y="700" width="180" height="60" />
+      </bpmndi:BPMNShape>
+
+      <bpmndi:BPMNEdge id="Flow_01_di" bpmnElement="Flow_01"><di:waypoint x="216" y="125" /><di:waypoint x="250" y="125" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_02_di" bpmnElement="Flow_02"><di:waypoint x="300" y="125" /><di:waypoint x="330" y="125" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_03_di" bpmnElement="Flow_03"><di:waypoint x="430" y="125" /><di:waypoint x="470" y="125" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_04_di" bpmnElement="Flow_04"><di:waypoint x="570" y="125" /><di:waypoint x="610" y="125" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_05_di" bpmnElement="Flow_05"><di:waypoint x="710" y="125" /><di:waypoint x="750" y="125" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_06_di" bpmnElement="Flow_06"><di:waypoint x="850" y="125" /><di:waypoint x="900" y="125" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_07_di" bpmnElement="Flow_07_Nein">
+        <di:waypoint x="925" y="100" /><di:waypoint x="925" y="70" /><di:waypoint x="275" y="70" /><di:waypoint x="275" y="100" />
+        <bpmndi:BPMNLabel><dc:Bounds x="590" y="55" width="24" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_08_di" bpmnElement="Flow_08_Ja">
+        <di:waypoint x="925" y="150" /><di:waypoint x="925" y="257" />
+        <bpmndi:BPMNLabel><dc:Bounds x="931" y="190" width="14" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_09_di" bpmnElement="Flow_09"><di:waypoint x="943" y="275" /><di:waypoint x="980" y="275" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_10_di" bpmnElement="Flow_10"><di:waypoint x="1030" y="275" /><di:waypoint x="1060" y="275" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_11_di" bpmnElement="Flow_11"><di:waypoint x="1160" y="275" /><di:waypoint x="1210" y="275" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_12_di" bpmnElement="Flow_12_Nein">
+        <di:waypoint x="1235" y="300" /><di:waypoint x="1235" y="330" /><di:waypoint x="1005" y="330" /><di:waypoint x="1005" y="300" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1108" y="333" width="24" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_13_di" bpmnElement="Flow_13_Ja">
+        <di:waypoint x="1260" y="275" /><di:waypoint x="1340" y="275" /><di:waypoint x="1340" y="385" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1290" y="258" width="14" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_14_di" bpmnElement="Flow_14"><di:waypoint x="1390" y="425" /><di:waypoint x="1430" y="425" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_15_di" bpmnElement="Flow_15"><di:waypoint x="1530" y="425" /><di:waypoint x="1570" y="425" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_16_di" bpmnElement="Flow_16"><di:waypoint x="1670" y="425" /><di:waypoint x="1720" y="425" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_17_di" bpmnElement="Flow_17"><di:waypoint x="1620" y="483" /><di:waypoint x="1620" y="535" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_18_di" bpmnElement="Flow_18_Geklaert">
+        <di:waypoint x="1670" y="575" /><di:waypoint x="1745" y="575" /><di:waypoint x="1745" y="450" />
+        <bpmndi:BPMNLabel><dc:Bounds x="1680" y="580" width="40" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_19_di" bpmnElement="Flow_19"><di:waypoint x="1770" y="425" /><di:waypoint x="1800" y="425" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_20_di" bpmnElement="Flow_20"><di:waypoint x="1900" y="425" /><di:waypoint x="1942" y="425" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_21_di" bpmnElement="Flow_21"><di:waypoint x="1960" y="407" /><di:waypoint x="1960" y="275" /><di:waypoint x="2010" y="275" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_22_di" bpmnElement="Flow_22"><di:waypoint x="2110" y="275" /><di:waypoint x="2210" y="275" /><di:waypoint x="2210" y="385" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_23_di" bpmnElement="Flow_23"><di:waypoint x="2260" y="425" /><di:waypoint x="2350" y="425" /><di:waypoint x="2350" y="165" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_24_di" bpmnElement="Flow_24"><di:waypoint x="2400" y="125" /><di:waypoint x="2442" y="125" /></bpmndi:BPMNEdge>
+
+      <bpmndi:BPMNEdge id="MF_Buchungsanfrage_di" bpmnElement="MF_Buchungsanfrage"><di:waypoint x="1315" y="465" /><di:waypoint x="1315" y="700" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Unterkunft_Bestaetigung_di" bpmnElement="MF_Unterkunft_Bestaetigung"><di:waypoint x="1365" y="700" /><di:waypoint x="1365" y="465" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Ticketbestellung_di" bpmnElement="MF_Ticketbestellung"><di:waypoint x="1455" y="465" /><di:waypoint x="1455" y="700" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Tickets_di" bpmnElement="MF_Tickets"><di:waypoint x="1505" y="700" /><di:waypoint x="1505" y="465" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Buchungsdaten_di" bpmnElement="MF_Buchungsdaten"><di:waypoint x="1960" y="443" /><di:waypoint x="1960" y="700" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="MF_Treffpunkt_di" bpmnElement="MF_Treffpunkt"><di:waypoint x="2210" y="465" /><di:waypoint x="2210" y="700" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+
+  <!-- ===================== Diagramm: Zahlung abwickeln ===================== -->
+  <bpmndi:BPMNDiagram id="Diagram_ZahlungAbwickeln" name="Zahlung abwickeln">
+    <bpmndi:BPMNPlane id="Plane_ZahlungAbwickeln" bpmnElement="Process_ZahlungAbwickeln">
+      <bpmndi:BPMNShape id="Z_Start_di" bpmnElement="Z_Start">
+        <dc:Bounds x="152" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="125" y="225" width="90" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Z_Task_di" bpmnElement="Z_Task_ZahlungslinksSenden">
+        <dc:Bounds x="230" y="160" width="100" height="80" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Z_Gateway_di" bpmnElement="Z_Gateway_Warten">
+        <dc:Bounds x="380" y="175" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Z_Event_AlleBezahlt_di" bpmnElement="Z_Event_AlleBezahlt">
+        <dc:Bounds x="480" y="92" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="455" y="62" width="90" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Z_Event_FallEroeffnet_di" bpmnElement="Z_Event_FallEroeffnet">
+        <dc:Bounds x="480" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="455" y="225" width="90" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Z_Event_Frist_di" bpmnElement="Z_Event_Frist">
+        <dc:Bounds x="480" y="272" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="450" y="315" width="100" height="27" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Z_End_Bezahlt_di" bpmnElement="Z_End_Bezahlt">
+        <dc:Bounds x="580" y="92" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="620" y="103" width="100" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Z_End_FehlerFall_di" bpmnElement="Z_End_FehlerFall">
+        <dc:Bounds x="580" y="182" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="620" y="193" width="100" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Z_End_FehlerFrist_di" bpmnElement="Z_End_FehlerFrist">
+        <dc:Bounds x="580" y="272" width="36" height="36" />
+        <bpmndi:BPMNLabel><dc:Bounds x="620" y="283" width="100" height="14" /></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Z_Flow_01_di" bpmnElement="Z_Flow_01"><di:waypoint x="188" y="200" /><di:waypoint x="230" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Z_Flow_02_di" bpmnElement="Z_Flow_02"><di:waypoint x="330" y="200" /><di:waypoint x="380" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Z_Flow_03_di" bpmnElement="Z_Flow_03"><di:waypoint x="405" y="175" /><di:waypoint x="405" y="110" /><di:waypoint x="480" y="110" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Z_Flow_04_di" bpmnElement="Z_Flow_04"><di:waypoint x="430" y="200" /><di:waypoint x="480" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Z_Flow_05_di" bpmnElement="Z_Flow_05"><di:waypoint x="405" y="225" /><di:waypoint x="405" y="290" /><di:waypoint x="480" y="290" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Z_Flow_06_di" bpmnElement="Z_Flow_06"><di:waypoint x="516" y="110" /><di:waypoint x="580" y="110" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Z_Flow_07_di" bpmnElement="Z_Flow_07"><di:waypoint x="516" y="200" /><di:waypoint x="580" y="200" /></bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Z_Flow_08_di" bpmnElement="Z_Flow_08"><di:waypoint x="516" y="290" /><di:waypoint x="580" y="290" /></bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

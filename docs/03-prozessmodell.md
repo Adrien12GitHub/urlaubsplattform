@@ -1,0 +1,94 @@
+# 03 · Prozessmodell
+
+**Prozess:** Urlaubsreise über die Plattform planen und buchen · **Process Owner:** Leitung Buchungsmanagement
+**Start:** „Wir fahren weg“ · **Ende:** „Alle sitzen im Zug“
+**Datei:** [`03-prozessmodell.bpmn`](03-prozessmodell.bpmn) – Version **1.0 (App)**, abgeleitet aus v0.3 (Prototyp).
+Öffnen mit [demo.bpmn.io](https://demo.bpmn.io) oder Camunda Modeler; in der App wird es mit `bpmn-js` angezeigt und
+mit `bpmn-engine` ausgeführt (ADR 0001).
+
+## Lanes
+
+| Lane | Wer | Aufgaben |
+|---|---|---|
+| Reisegruppe | alle Teilnehmenden (Organisator/in + Mitreisende) | 1–4, 9 |
+| Organisator/in | Organisator/in der Reise | 5, 8 |
+| Buchungsplattform | Plattform / Buchungs-Agent | 6, 7, Zahlung abwickeln, Buchungen bestätigen, Treffpunkt senden |
+| Buchungsmanagement | Backoffice (Mara, Tobias) | 10 |
+
+Externe Pools (Black Box): Unterkunftsanbieter, Bahnunternehmen, Provisionsabrechnung, Benachrichtigungsdienst.
+Der Zahlungsdienstleister erscheint im aufgerufenen Prozess „Zahlung abwickeln“.
+
+## Elemente
+
+Typ: 👤 Benutzeraufgabe (User Task) · ⚙️ Service-Aufgabe · ✉️ Sendeaufgabe / Nachrichtenereignis · ✋ manuelle Aufgabe ·
+📞 Aufruf-Aktivität · ⚡ Fehlerereignis · ⏱ Timer
+
+| Nr. | Element | Typ | Lane | Maske | Was die App tut | Reisestatus danach |
+|---|---|---|---|---|---|---|
+| – | Wir fahren weg | Start | Reisegruppe | Startformular | Organisator/in legt die Reise an | In Planung |
+| 1 | Reisedatum auswählen | 👤 | Reisegruppe | M1, Schritt 1 | Terminvorschläge machen und abstimmen | |
+| 2 | Reisedauer auswählen | 👤 | Reisegruppe | M1, Schritt 2 | Dauer aus Von/Bis bestätigen (A7) | |
+| 3 | Reiseziel auswählen | 👤 | Reisegruppe | M1, Schritt 3 | Ziel aus dem Startformular bestätigen (A7) | |
+| 4 | Mögliche Aktivitäten überlegen | 👤 | Reisegruppe | M1, Schritt 4 | Ideen als Freitext sammeln (A7) | |
+| – | Sind alle zufrieden? | XOR | Reisegruppe | – | Ja: Organisator/in schließt die Abstimmung und wählt einen Termin. Nein: Abstimmung erneut geöffnet (A8) | |
+| – | Reiseplan steht | Meilenstein | Organisator/in | – | Hinreise/Rückreise gesetzt, Plattform erzeugt Angebote (Preis 30 Min. gesichert) | **Reiseplan steht** |
+| 5 | Angebote vergleichen | 👤 | Organisator/in | M2 | Angebote lesen (Datenspeicher *Angebotskatalog*), Budget anpassen | |
+| – | Preislich in Ordnung? | XOR | Organisator/in | M2 | Ja: „Angebot wählen & buchen“. Nein: Budget erhöht → zurück zu 5 (A9) | |
+| 6 | Unterkunft buchen | ⚙️ | Buchungsplattform | – | Reservierung beim Unterkunfts-Mock (Outbox) → Buchung *Reserviert* (A6) | |
+| 7 | Zugticket für alle buchen | ⚙️ | Buchungsplattform | – | Reservierung beim Bahn-Mock → Buchung *Reserviert* | |
+| – | Zahlung abwickeln | 📞 | Buchungsplattform | – | ruft den Prozess „Zahlung abwickeln“ auf (unten) | |
+| – | Zahlung oder Buchung scheitert | ⚡ angeheftet | Buchungsplattform | – | Ausnahme: Übergabe an das Buchungsmanagement | |
+| 10 | Fehlgeschlagene Buchung klären | 👤 | Buchungsmanagement | M4 (+ M5) | Fall bearbeiten: neuer Zahlungslink, andere Zahlart, Freigabe beantragen. **Abgeschlossen**, wenn alle Anteile bezahlt sind **oder** die Leitung die Freigabe erteilt hat | |
+| – | Buchungen bestätigen | ⚙️ | Buchungsplattform | – | Plattform bestätigt Unterkunft und Bahn beim Partner → *Bestätigt* (A6) | |
+| – | Reise gebucht | ✉️ Nachricht | Buchungsplattform | – | Nachricht „Buchungsdaten“ an die Provisionsabrechnung (Outbox) – hier entsteht die Provision | **Reise gebucht** |
+| 8 | Treffpunkt und Uhrzeit festlegen | 👤 | Organisator/in | M3 | Treffpunkt, Uhrzeit (vor der Abfahrt!), Nachricht, Erinnerung | |
+| – | Treffpunkt an alle senden | ✉️ Sendeaufgabe | Buchungsplattform | – | Benachrichtigung an alle in ihrer Sprache (A11) | |
+| 9 | Am Bahnhof treffen und in den Zug einsteigen | ✋ | Reisegruppe | – | Plattform schließt die Aufgabe zur Abfahrtszeit (A10) | |
+| – | Alle sitzen im Zug | Ende | Reisegruppe | – | | **Alle sitzen im Zug** |
+
+## Aufgerufener Prozess „Zahlung abwickeln“
+
+```mermaid
+flowchart LR
+  S((Buchungen<br/>reserviert)) --> T[/"✉️ Zahlungslinks an alle senden<br/>(ein Anteil je Teilnahme)"/]
+  T --> G{{"ereignisbasiert"}}
+  G --> A(("✉️ Alle Anteile<br/>bezahlt")) --> E1((Zahlung<br/>abgewickelt))
+  G --> F(("✉️ Supportfall<br/>eröffnet")) --> E2(("⚡ Zahlung<br/>gescheitert"))
+  G --> Z(("⏱ 48 Std. ohne<br/>vollständige Zahlung")) --> E3(("⚡ Zahlung<br/>gescheitert"))
+```
+
+- Für jede Teilnahme entsteht eine Zahlung (*Offen*) mit Anteil = /Preis pro Person; der Zahlungslink geht in der Sprache der Reisenden raus.
+- Der Webhook des Zahlungs-Mocks setzt *Bezahlt* oder *Abgelehnt*. Sind alle *Bezahlt* → Nachricht „Alle Anteile bezahlt“.
+- Eine abgelehnte Zahlung allein bricht den Prozess **nicht** ab – die Person kann erneut zahlen. Der Agent erinnert nach 24 Std. (Regel aus dem Prototyp).
+- Abbruch über das Fehlerereignis, wenn (a) ein **Supportfall** zur Reise eröffnet wird (z. B. Sofía meldet ihr Problem) oder (b) nach **48 Std.** nicht alles bezahlt ist.
+
+## Abweichungen von v0.3 (für die Präsentation)
+
+| Änderung | Warum | Annahme |
+|---|---|---|
+| Neue Service-Aufgabe „Buchungen bestätigen“ zwischen Zahlung und „Reise gebucht“ | 6/7 reservieren nur; bestätigt wird erst nach Zahlung bzw. Freigabe (Maske 4: „reserviert bis 18:00“) | A6 |
+| Neue Sendeaufgabe „Treffpunkt an alle senden“ nach Aufgabe 8 | Auftrag fordert eine Send Task; macht die Benachrichtigung im Modell sichtbar | A11 |
+| Eigene Lane „Buchungsmanagement“ für Aufgabe 10 | im Prototyp „Buchungsplattform (Buchungsmanagement)“ – eigene Lane ist klarer | – |
+| Aufruf-Aktivität „Zahlung abwickeln“ ausmodelliert | ausführbar und testbar; Fehlerfälle sind explizit | – |
+| Aufgabe 9 wird von der Plattform zur Abfahrtszeit geschlossen | manuelle Aufgaben hat die Engine nicht von selbst | A10 |
+
+Nicht übernommen aus dem Prototyp: Zukunftsideen „Wochenende vorschlagen lassen (KI)“ und „Split-Payment“.
+
+## Zusammenspiel Engine ↔ Domäne (ADR 0001)
+
+1. Die **Domäne** (Statusautomaten, Policy) ist die fachliche Wahrheit. Ein Kommando wie `closeVote` prüft Rolle,
+   Datenbezug und Übergang, ändert Entitäten und schreibt das AuditLog.
+2. Danach signalisiert die API der **Engine** die zugehörige Benutzeraufgabe (z. B. Aufgabe 1 abgeschlossen,
+   `environment.output.alleZufrieden = true`). Engine-Zustand wird in derselben Transaktion gespeichert.
+3. Erreicht die Engine eine Service- oder Sendeaufgabe, legt sie einen Eintrag in der **Outbox** an; ein Worker ruft
+   den Mock auf und meldet das Ergebnis über ein Domain-Kommando zurück, das die Aufgabe abschließt.
+4. Jede Änderung erzeugt ein **Echtzeit-Ereignis** (SSE), gefiltert nach Empfänger und Rechte-Matrix.
+
+Bedingungen an den Gateways lesen `environment.output.alleZufrieden` bzw. `environment.output.angebotGewaehlt`;
+„Nein“ ist jeweils der Default-Fluss.
+
+## Prüfung
+
+`bpmn-moddle` liest die Datei ohne Warnungen, jedes Element hat Diagramm-Koordinaten (geprüft am 2026-12-20).
+Ob `bpmn-engine` Aufruf-Aktivität, angeheftetes Fehlerereignis, ereignisbasiertes Gateway und Timer **nach einem
+Neustart** korrekt fortsetzt, prüft der Spike in Scheibe 1 (ADR 0001).
