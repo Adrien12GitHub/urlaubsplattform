@@ -13,7 +13,7 @@ Dauerhafte Regeln für Claude-Code-Sitzungen. Vollständiger Auftrag: `docs/CLAU
 
 - Windows, PowerShell, Pfad `C:\git\urlaubsplattform`. Befehle Windows-tauglich (`Copy-Item`, Pfade mit `\`). Docker Desktop mit WSL 2.
 - Repo `https://github.com/Adrien12GitHub/urlaubsplattform`, Standard-Branch `main`.
-- **Nie direkt auf `main` committen.** Je Scheibe ein Branch + PR. Conventional Commits (`feat(payment): …`).
+- Gearbeitet wird **direkt auf `main`** (Vorgabe von Adrien, 2026-12-20). Conventional Commits (`feat(payment): …`).
 - **Vor jedem `git push` fragen** – Adrien prüft und gibt frei.
 - Keine Secrets im Repo: `.env` nur lokal, `.env.example` mit Platzhaltern. `.gitattributes`: `* text=auto eol=lf`.
 - Vor jedem Commit: Typecheck, Lint, Tests grün. Rotes nie verschweigen.
