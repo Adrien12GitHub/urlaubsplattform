@@ -75,7 +75,7 @@ describe('Persona-Login', () => {
   });
 
   it('setzt live das Secure-Flag', async () => {
-    const secureApp = await testApp(db, true);
+    const secureApp = await testApp(db, { secureCookies: true });
     const res = await secureApp.inject({
       method: 'POST',
       url: '/api/auth/login',

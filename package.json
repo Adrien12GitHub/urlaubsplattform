@@ -21,7 +21,8 @@
     "db:migrate": "pnpm --filter @urlaub/api db:migrate",
     "db:seed": "pnpm --filter @urlaub/api db:seed",
     "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
-    "db:setup": "pnpm db:up && pnpm --filter @urlaub/api db:deploy && pnpm db:seed"
+    "db:setup": "pnpm db:up && pnpm --filter @urlaub/api db:deploy && pnpm db:seed",
+    "e2e": "pnpm --filter @urlaub/e2e e2e"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

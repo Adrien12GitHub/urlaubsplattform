@@ -39,6 +39,18 @@ export interface ProcessSnapshot {
   timerDueAt: Date | null;
   version: number;
   effects: ProcessEffect[];
+  /** In diesem Aufruf abgeschlossene Elemente, in Reihenfolge – z. B. Meilenstein "Event_ReiseplanSteht" */
+  passed: string[];
+}
+
+/** Fachliche Änderungen, die mit dem Prozesszustand gemeinsam gespeichert werden – oder gar nicht. */
+export type InTransaction = (tx: Prisma.TransactionClient, snapshot: ProcessSnapshot) => Promise<void>;
+
+export interface TriggerOptions {
+  decisions?: ProcessDecisions;
+  /** Version, die der Aufrufer gesehen hat; weicht sie ab, wird nichts geändert. */
+  expectedVersion?: number;
+  inTransaction?: InTransaction;
 }
 
 export class ProcessNotFoundError extends HttpError {
@@ -79,6 +91,7 @@ interface Run {
   /** Aktuell wartende Elemente: oberste Ebene laut Engine plus Warte-Ereignisse in laufenden Teilprozessen */
   waitingSteps: () => Set<string>;
   effects: ProcessEffect[];
+  passed: string[];
   isCompleted: () => boolean;
 }
 
@@ -105,11 +118,15 @@ export class ProcessRunner {
     this.#onEffects = options.onEffects;
   }
 
-  async start(businessKey: string): Promise<ProcessSnapshot> {
+  async start(
+    businessKey: string,
+    options: { inTransaction?: InTransaction } = {},
+  ): Promise<ProcessSnapshot> {
     const run = this.#createRun(businessKey, UNDECIDED);
     try {
       await run.engine.execute();
       const captured = await this.#capture(run);
+      const snapshot = this.#snapshot(businessKey, captured, 0, run);
       await this.#db.$transaction(async (tx) => {
         const existing = await tx.processInstance.findUnique({
           where: { businessKey },
@@ -118,27 +135,31 @@ export class ProcessRunner {
         if (existing) throw new ProcessConflictError();
         await tx.processInstance.create({ data: { businessKey, ...captured } });
         await this.#onEffects?.(tx, businessKey, run.effects);
+        await options.inTransaction?.(tx, snapshot);
       });
-      return { businessKey, ...withoutState(captured), version: 0, effects: run.effects };
+      return snapshot;
     } finally {
       await stopEngine(run.engine);
     }
   }
 
   /**
-   * Schließt eine Aufgabe ab oder stellt eine Nachricht zu.
-   * @param expectedVersion Version, die der Aufrufer gesehen hat; weicht sie ab, wird nichts geändert.
+   * Schließt Aufgaben ab oder stellt Nachrichten zu – mehrere nacheinander in einem Durchgang und einer Transaktion
+   * (z. B. Aufgaben 1–4 beim Schließen der Abstimmung). Jeder Schritt muss beim Anwenden dran sein.
    */
   async trigger(
     businessKey: string,
-    trigger: ProcessTrigger,
-    options: { decisions?: ProcessDecisions; expectedVersion?: number } = {},
+    triggers: ProcessTrigger | readonly ProcessTrigger[],
+    options: TriggerOptions = {},
   ): Promise<ProcessSnapshot> {
+    const list: readonly ProcessTrigger[] = Array.isArray(triggers) ? triggers : [triggers];
     return this.#withInstance(businessKey, options, (run) => {
-      if (!this.#isExpected(trigger, run.waitingSteps())) throw new ProcessStepNotActiveError();
-      const id = trigger.kind === 'task' ? trigger.elementId : trigger.messageId;
-      if (!run.engine.execution) throw new Error('Prozess-Engine nicht gestartet');
-      run.engine.execution.signal({ id });
+      for (const trigger of list) {
+        if (!this.#isExpected(trigger, run.waitingSteps())) throw new ProcessStepNotActiveError();
+        const id = trigger.kind === 'task' ? trigger.elementId : trigger.messageId;
+        if (!run.engine.execution) throw new Error('Prozess-Engine nicht gestartet');
+        run.engine.execution.signal({ id });
+      }
     });
   }
 
@@ -167,7 +188,7 @@ export class ProcessRunner {
 
   async #withInstance(
     businessKey: string,
-    options: { decisions?: ProcessDecisions; expectedVersion?: number },
+    options: TriggerOptions,
     act: (run: Run) => void,
   ): Promise<ProcessSnapshot> {
     const instance = await this.#db.processInstance.findUnique({ where: { businessKey } });
@@ -180,9 +201,11 @@ export class ProcessRunner {
     try {
       run.engine.recover(instance.engineState as BpmnEngineExecutionState);
       await run.engine.resume();
+      run.passed.length = 0; // nur, was dieser Aufruf bewirkt
       act(run);
       const captured = await this.#capture(run);
       const version = instance.version + 1;
+      const snapshot = this.#snapshot(businessKey, captured, version, run);
       await this.#db.$transaction(async (tx) => {
         const { count } = await tx.processInstance.updateMany({
           where: { id: instance.id, version: instance.version },
@@ -190,8 +213,9 @@ export class ProcessRunner {
         });
         if (count === 0) throw new ProcessConflictError();
         await this.#onEffects?.(tx, businessKey, run.effects);
+        await options.inTransaction?.(tx, snapshot);
       });
-      return { businessKey, ...withoutState(captured), version, effects: run.effects };
+      return snapshot;
     } finally {
       await stopEngine(run.engine);
     }
@@ -221,6 +245,7 @@ export class ProcessRunner {
     // Die Engine listet nur die oberste Ebene als wartend. Warte-Ereignisse innerhalb von Teilprozessen
     // (z. B. „Alle Anteile bezahlt“) verfolgen wir über Ereignisse samt Eltern-Element.
     const nestedWaits = new Map<string, string | undefined>();
+    const passed: string[] = [];
     engine.broker.subscribeTmp(
       'event',
       'activity.*',
@@ -229,6 +254,7 @@ export class ProcessRunner {
         if (routingKey === 'activity.wait' || routingKey === 'activity.timer')
           nestedWaits.set(id, parent?.id);
         if (routingKey === 'activity.leave') nestedWaits.delete(id);
+        if (routingKey === 'activity.end') passed.push(id);
       },
       { noAck: true },
     );
@@ -241,7 +267,19 @@ export class ProcessRunner {
     engine.once('end', () => {
       completed = true;
     });
-    return { engine, waitingSteps, effects, isCompleted: () => completed };
+    return { engine, waitingSteps, effects, passed, isCompleted: () => completed };
+  }
+
+  #snapshot(businessKey: string, captured: Captured, version: number, run: Run): ProcessSnapshot {
+    return {
+      businessKey,
+      activeSteps: captured.activeSteps,
+      completed: captured.completed,
+      timerDueAt: captured.timerDueAt,
+      version,
+      effects: run.effects,
+      passed: [...run.passed],
+    };
   }
 
   #isExpected(trigger: ProcessTrigger, waiting: Set<string>): boolean {
@@ -272,8 +310,4 @@ export class ProcessRunner {
 /** `stop()` kehrt bei einer bereits beendeten Engine nie zurück (bpmn-engine 26) – daher nur laufende stoppen. */
 async function stopEngine(engine: Engine): Promise<void> {
   if (engine.state === 'running') await engine.stop();
-}
-
-function withoutState({ engineState: _engineState, ...rest }: Captured) {
-  return rest;
 }

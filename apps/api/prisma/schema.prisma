@@ -15,6 +15,18 @@ enum Language {
   en
 }
 
+enum TripStatus {
+  PLANNING
+  PLAN_FIXED
+  BOOKED
+  ALL_ABOARD
+}
+
+enum ParticipationRole {
+  ORGANIZER
+  TRAVELER
+}
+
 enum GlobalRole {
   BOOKING_STAFF
   BOOKING_LEAD
@@ -23,12 +35,15 @@ enum GlobalRole {
 
 /// Reisende (Stammdaten, personenbezogen)
 model Traveler {
-  id        String       @id @default(uuid()) @db.Uuid
-  name      String
-  email     String       @unique
-  language  Language     @default(de)
-  createdAt DateTime     @default(now()) @map("created_at")
-  account   UserAccount?
+  id             String          @id @default(uuid()) @db.Uuid
+  name           String
+  email          String          @unique
+  language       Language        @default(de)
+  createdAt      DateTime        @default(now()) @map("created_at")
+  account        UserAccount?
+  participations Participation[]
+  proposals      DateProposal[]
+  votes          Vote[]
 
   @@map("traveler")
 }
@@ -48,20 +63,103 @@ model UserAccount {
   @@map("user_account")
 }
 
-/// Gespeicherter Zustand der BPMN-Engine je Reise (ADR 0001). Die Reise-Relation folgt in Scheibe 2.
+/// Gespeicherter Zustand der BPMN-Engine je Reise (ADR 0001). businessKey = Reise-ID.
 model ProcessInstance {
-  id          String   @id @default(uuid()) @db.Uuid
-  businessKey String   @unique @map("business_key")
-  engineState Json     @map("engine_state")
+  id          String    @id @default(uuid()) @db.Uuid
+  businessKey String    @unique @map("business_key")
+  engineState Json      @map("engine_state")
   /// Aktive Aufgaben/Ereignisse laut Engine, für Anzeige und Dashboard
-  activeSteps String[] @map("active_steps")
-  completed   Boolean  @default(false)
+  activeSteps String[]  @map("active_steps")
+  completed   Boolean   @default(false)
   /// Optimistische Sperre: verhindert, dass zwei Anfragen denselben Zustand überschreiben
-  version     Int      @default(0)
+  version     Int       @default(0)
   /// Nächster fälliger Timer (z. B. 48-Std.-Frist). Ein Job setzt fällige Instanzen fort – auch nach Neustart.
   timerDueAt  DateTime? @map("timer_due_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
 
   @@index([timerDueAt])
   @@map("process_instance")
+}
+
+/// Reise (Bewegungsdaten). Hinreise/Rückreise stehen erst fest, wenn die Abstimmung geschlossen ist.
+model Trip {
+  id                   String          @id @db.Uuid
+  /// Lesbare Nummer für Backoffice und Suche, beginnt bei 2041 (A16)
+  number               Int             @unique @default(autoincrement())
+  title                String
+  destination          String
+  departureDate        DateTime?       @map("departure_date") @db.Date
+  returnDate           DateTime?       @map("return_date") @db.Date
+  budgetPerPersonCents Int             @map("budget_per_person_cents")
+  voteEndsAt           DateTime        @map("vote_ends_at")
+  /// Ideen aus Aufgabe 4 „Mögliche Aktivitäten überlegen“ (A7)
+  activities           String[]
+  status               TripStatus      @default(PLANNING)
+  createdAt            DateTime        @default(now()) @map("created_at")
+  participations       Participation[]
+  proposals            DateProposal[]
+  auditEntries         AuditLogEntry[]
+
+  @@map("trip")
+}
+
+/// Teilnahme (Assoziationsklasse Reisende–Reise)
+model Participation {
+  id               String            @id @default(uuid()) @db.Uuid
+  tripId           String            @map("trip_id") @db.Uuid
+  travelerId       String            @map("traveler_id") @db.Uuid
+  role             ParticipationRole
+  meetingPointRead Boolean           @default(false) @map("meeting_point_read")
+  trip             Trip              @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  traveler         Traveler          @relation(fields: [travelerId], references: [id])
+
+  @@unique([tripId, travelerId])
+  @@map("participation")
+}
+
+model DateProposal {
+  id          String   @id @default(uuid()) @db.Uuid
+  tripId      String   @map("trip_id") @db.Uuid
+  startDate   DateTime @map("start_date") @db.Date
+  endDate     DateTime @map("end_date") @db.Date
+  createdById String   @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+  trip        Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  createdBy   Traveler @relation(fields: [createdById], references: [id])
+  votes       Vote[]
+
+  @@unique([tripId, startDate, endDate])
+  @@map("date_proposal")
+}
+
+/// Stimme: Beziehung „stimmt für“ zwischen Reisender und Terminvorschlag
+model Vote {
+  proposalId String       @map("proposal_id") @db.Uuid
+  travelerId String       @map("traveler_id") @db.Uuid
+  createdAt  DateTime     @default(now()) @map("created_at")
+  proposal   DateProposal @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  traveler   Traveler     @relation(fields: [travelerId], references: [id])
+
+  @@id([proposalId, travelerId])
+  @@map("vote")
+}
+
+/// Nachvollziehbarkeit jeder schreibenden Aktion. Nur anhängen, nie ändern. Keine Zahlungsdetails, keine E-Mails.
+model AuditLogEntry {
+  id             String   @id @default(uuid()) @db.Uuid
+  tripId         String?  @map("trip_id") @db.Uuid
+  actorAccountId String?  @map("actor_account_id") @db.Uuid
+  /// Anzeigename oder „Plattform“ zum Zeitpunkt der Aktion
+  actorName      String   @map("actor_name")
+  actorRole      String   @map("actor_role")
+  action         String
+  entityType     String   @map("entity_type")
+  entityId       String   @map("entity_id")
+  details        Json?
+  idempotencyKey String?  @unique @map("idempotency_key")
+  createdAt      DateTime @default(now()) @map("created_at")
+  trip           Trip?    @relation(fields: [tripId], references: [id], onDelete: Cascade)
+
+  @@index([tripId, createdAt])
+  @@map("audit_log_entry")
 }

@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LANGUAGES, type Language } from '@urlaub/domain';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,6 +7,10 @@ import { api, ApiError } from './api.ts';
 import { setLanguage } from './i18n.ts';
 import { HomePage } from './pages/HomePage.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
+import { NewTripPage } from './pages/NewTripPage.tsx';
+import { TripPage } from './pages/TripPage.tsx';
+import { TripsPage } from './pages/TripsPage.tsx';
+import { VotePage } from './pages/VotePage.tsx';
 
 export function useCurrentUser() {
   return useQuery({
@@ -38,7 +42,10 @@ export function App() {
       </a>
       <header className="app-header">
         <span className="app-name">{t('app.name')}</span>
-        <LanguageSwitch />
+        <span className="header-actions">
+          <LanguageSwitch />
+          {me.data && <LogoutButton />}
+        </span>
       </header>
       <main id="main" tabIndex={-1}>
         {me.isPending ? (
@@ -48,10 +55,21 @@ export function App() {
         ) : (
           <Routes>
             <Route path="/login" element={me.data ? <Navigate to="/" replace /> : <LoginPage />} />
-            <Route
-              path="/"
-              element={me.data ? <HomePage user={me.data} /> : <Navigate to="/login" replace />}
-            />
+            {!me.data && <Route path="*" element={<Navigate to="/login" replace />} />}
+            {me.data && me.data.globalRole === null && (
+              <>
+                <Route path="/" element={<TripsPage />} />
+                <Route path="/trips/new" element={<NewTripPage />} />
+                <Route path="/trips/:tripId" element={<TripPage />} />
+                <Route path="/trips/:tripId/vote" element={<VotePage />} />
+              </>
+            )}
+            {me.data && me.data.globalRole !== null && (
+              <>
+                <Route path="/" element={<HomePage user={me.data} />} />
+                <Route path="/trips/:tripId" element={<TripPage />} />
+              </>
+            )}
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         )}
@@ -73,5 +91,28 @@ function LanguageSwitch() {
         ))}
       </select>
     </label>
+  );
+}
+
+function LogoutButton() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const logout = useMutation({
+    mutationFn: api.logout,
+    onSuccess: () => {
+      // Daten der vorigen Person verwerfen; die Abfrage 'me' bleibt bestehen, an ihr hängt die App.
+      queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== 'me' });
+      queryClient.setQueryData(['me'], null);
+    },
+  });
+  return (
+    <button
+      type="button"
+      className="header-button"
+      onClick={() => logout.mutate()}
+      disabled={logout.isPending}
+    >
+      {t('home.logout')}
+    </button>
   );
 }

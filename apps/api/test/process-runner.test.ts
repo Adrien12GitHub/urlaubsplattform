@@ -205,6 +205,41 @@ describe('ProcessRunner', () => {
     expect(row.version).toBe(1);
   });
 
+  it('mehrere Schritte in einem Durchgang melden den erreichten Meilenstein', async () => {
+    const runner = await freshRunner();
+    const key = newKey();
+    await runner.start(key);
+
+    const snap = await runner.trigger(
+      key,
+      PLANNING_TASKS.map((elementId) => ({ kind: 'task' as const, elementId })),
+      { decisions: AGREED },
+    );
+    expect(snap.activeSteps).toEqual(['Task_5_AngeboteVergleichen']);
+    expect(snap.passed).toContain('Event_ReiseplanSteht');
+    expect(snap.version).toBe(1);
+  });
+
+  it('scheitert die fachliche Änderung, bleibt auch der Prozesszustand unverändert', async () => {
+    const runner = await freshRunner();
+    const key = newKey();
+    await runner.start(key);
+
+    await expect(
+      runner.trigger(
+        key,
+        { kind: 'task', elementId: 'Task_1_ReisedatumAuswaehlen' },
+        {
+          inTransaction: async () => {
+            throw new Error('Fachregel verletzt');
+          },
+        },
+      ),
+    ).rejects.toThrow('Fachregel verletzt');
+    const row = await db.processInstance.findUniqueOrThrow({ where: { businessKey: key } });
+    expect(row).toMatchObject({ version: 0, activeSteps: ['Task_1_ReisedatumAuswaehlen'] });
+  });
+
   it('startet je Reise nur einen Prozess und meldet unbekannte Reisen', async () => {
     const runner = await freshRunner();
     const key = newKey();

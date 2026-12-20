@@ -1,6 +1,8 @@
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.ts';
 import { createDb, type Db } from '../src/db.ts';
+import { loadProcessModel, type ProcessModel } from '../src/process/process-model.ts';
+import { ProcessRunner } from '../src/process/process-runner.ts';
 
 export const TEST_SECRET = 'test-secret-mindestens-16-zeichen';
 
@@ -10,8 +12,25 @@ export function testDb(): Db {
   return createDb(url);
 }
 
-export async function testApp(db: Db, secureCookies = false): Promise<FastifyInstance> {
-  return buildApp({ db, sessionSecret: TEST_SECRET, secureCookies });
+let model: Promise<ProcessModel> | undefined;
+
+export interface TestAppOptions {
+  secureCookies?: boolean;
+  clock?: () => Date;
+  webDistDir?: string;
+}
+
+export async function testApp(db: Db, options: TestAppOptions = {}): Promise<FastifyInstance> {
+  model ??= loadProcessModel();
+  const processRunner = new ProcessRunner({ db, model: await model });
+  return buildApp({
+    db,
+    sessionSecret: TEST_SECRET,
+    secureCookies: options.secureCookies ?? false,
+    processRunner,
+    webDistDir: options.webDistDir,
+    ...(options.clock && { clock: options.clock }),
+  });
 }
 
 /** Meldet eine Persona an und liefert das Cookie für Folgeanfragen. */

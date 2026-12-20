@@ -3,9 +3,8 @@ import os from 'node:os';
 import path from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { buildApp } from '../src/app.ts';
 import type { Db } from '../src/db.ts';
-import { TEST_SECRET, testDb } from './helpers.ts';
+import { testApp, testDb } from './helpers.ts';
 
 let db: Db;
 let app: FastifyInstance;
@@ -17,7 +16,7 @@ beforeAll(async () => {
   fs.writeFileSync(path.join(webDistDir, 'index.html'), '<!doctype html><title>App</title>');
   fs.writeFileSync(path.join(webDistDir, 'assets', 'app.js'), 'console.log(1)');
   db = testDb();
-  app = await buildApp({ db, sessionSecret: TEST_SECRET, secureCookies: false, webDistDir });
+  app = await testApp(db, { webDistDir });
 });
 
 afterAll(async () => {

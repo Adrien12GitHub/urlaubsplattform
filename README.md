@@ -32,6 +32,7 @@ Danach:
 | Mailpit (Test-Postfach)       | http://localhost:8025            |
 
 Anmeldung über die **Persona-Auswahl** (Demo, kein Passwort): Lena, Sofía (Englisch), Jonas, Mia, Paul, Mara, Tobias, Katrin.
+Der Seed legt die Reise **„Weekend Hamburg“** an (Lena organisiert, Abstimmung läuft noch; Paul hat nicht abgestimmt).
 
 ## Prüfen
 
@@ -42,13 +43,26 @@ pnpm check
 führt Typecheck, Lint, Formatprüfung und alle Tests aus. Die API-Tests nutzen eine eigene Datenbank `urlaub_test`
 (wird automatisch angelegt); Docker muss laufen.
 
+Ende-zu-Ende-Tests (Playwright, je ein Smartphone- und ein Desktop-Profil) – einmalig den Browser installieren:
+
+```powershell
+pnpm --filter @urlaub/e2e exec playwright install chromium
+```
+
+```powershell
+pnpm e2e
+```
+
+Der Lauf baut das Frontend und startet die API auf Port 3100 gegen eine eigene Datenbank `urlaub_e2e`.
+
 ## Aufbau
 
 | Ordner            | Inhalt                                                                                                |
 | ----------------- | ----------------------------------------------------------------------------------------------------- |
-| `apps/api`        | Fastify-API, Prisma (PostgreSQL), Persona-Login, später Prozess-Engine und Mock-Dienste               |
+| `apps/api`        | Fastify-API, Prisma (PostgreSQL), Persona-Login, Prozess-Engine (bpmn-engine), Reise-API, AuditLog    |
 | `apps/web`        | React + Vite, mobil-first, DE/EN                                                                      |
-| `packages/domain` | Fachlogik ohne Framework: Statusautomaten, Rollen, später Rechte-Policy und KPIs                      |
+| `apps/e2e`        | Playwright-Tests (mobil + Desktop)                                                                    |
+| `packages/domain` | Fachlogik ohne Framework: Statusautomaten, Rollen, Rechte-Policy, Abstimmung, Startformular           |
 | `docs`            | Fachartefakte (Personas, Domänenmodell, BPMN, Rechte-Matrix, …) und Entscheidungen (`docs/decisions`) |
 
 ## Nützliche Befehle
@@ -57,5 +71,5 @@ führt Typecheck, Lint, Formatprüfung und alle Tests aus. Die API-Tests nutzen 
 | ----------------------------- | ------------------------------------------------------------------------ |
 | `pnpm db:up` / `pnpm db:down` | Postgres und Mailpit starten/stoppen                                     |
 | `pnpm db:migrate`             | neue Migration aus `apps/api/prisma/schema.prisma` erzeugen              |
-| `pnpm db:seed`                | Personas einspielen (mehrfach ausführbar)                                |
+| `pnpm db:seed`                | Personas und Reise „Weekend Hamburg“ einspielen (mehrfach ausführbar)    |
 | `pnpm build`                  | Frontend bauen; `pnpm start` liefert es dann über die API aus (wie live) |

@@ -1,4 +1,5 @@
 import type { FastifyError, FastifyInstance } from 'fastify';
+import { InvalidTransitionError } from '@urlaub/domain';
 import { ZodError } from 'zod';
 
 /** Fachlicher Fehler mit HTTP-Status; die Nachricht darf an die Oberfläche gehen. */
@@ -9,6 +10,23 @@ export class HttpError extends Error {
     super(message);
     this.name = 'HttpError';
     this.statusCode = statusCode;
+  }
+}
+
+export interface InputIssue {
+  path: string;
+  /** Übersetzungsschlüssel (errors.<message>) */
+  message: string;
+}
+
+/** Fachlich ungültige Eingabe, die erst serverseitig erkennbar ist (z. B. doppelte E-Mail) – Antwort wie bei Zod. */
+export class InputError extends HttpError {
+  readonly issues: InputIssue[];
+
+  constructor(issues: InputIssue[]) {
+    super(400, 'Ungültige Eingabe');
+    this.name = 'InputError';
+    this.issues = issues;
   }
 }
 
@@ -23,6 +41,12 @@ export function registerErrorHandler(app: FastifyInstance): void {
         error: 'Ungültige Eingabe',
         issues: error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
       });
+    }
+    if (error instanceof InvalidTransitionError) {
+      return reply.status(409).send({ error: 'Dieser Statuswechsel ist nicht erlaubt' });
+    }
+    if (error instanceof InputError) {
+      return reply.status(400).send({ error: error.message, issues: error.issues });
     }
     if (error instanceof HttpError) {
       return reply.status(error.statusCode).send({ error: error.message });

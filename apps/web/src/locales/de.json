@@ -18,13 +18,189 @@
     "greeting": "Hallo {{name}}!",
     "signedInAs": "Angemeldet als {{name}}",
     "role": "Rolle: {{role}}",
-    "customerRole": "Kund:in – deine Rolle ergibt sich aus der jeweiligen Reise",
-    "nextSlice": "Hier erscheinen bald deine Reisen bzw. die Arbeitsansichten.",
+    "nextSlice": "Die Arbeitsansichten für das Backoffice folgen in einer späteren Scheibe.",
     "logout": "Abmelden"
   },
   "roles": {
     "BOOKING_STAFF": "Buchungsmanagement",
     "BOOKING_LEAD": "Leitung Buchungsmanagement",
     "PLATFORM_AGENT": "Plattform (Agent)"
+  },
+  "roleInTrip": {
+    "ORGANIZER": "Organisation",
+    "TRAVELER": "Mitreisend"
+  },
+  "languages": {
+    "de": "Deutsch",
+    "en": "Englisch"
+  },
+  "status": {
+    "PLANNING": "In Planung",
+    "PLAN_FIXED": "Reiseplan steht",
+    "BOOKED": "Reise gebucht",
+    "ALL_ABOARD": "Alle an Bord"
+  },
+  "steps": {
+    "vote": "Termine abstimmen",
+    "compareOffers": "Angebote vergleichen",
+    "booking": "Buchung läuft",
+    "payment": "Anteile bezahlen",
+    "resolveCase": "Wir klären ein Problem",
+    "meetingPoint": "Treffpunkt festlegen",
+    "meet": "Am Bahnhof treffen"
+  },
+  "lanes": {
+    "group": "Dran: die ganze Reisegruppe",
+    "organizer": "Dran: die Organisation",
+    "platform": "Dran: die Plattform – automatisch",
+    "bookingStaff": "Dran: unser Buchungsteam"
+  },
+  "trips": {
+    "title": "Meine Reisen",
+    "new": "Reise anlegen",
+    "empty": "Noch keine Reise. Leg die erste an und lade deine Leute ein.",
+    "people_one": "{{count}} Person",
+    "people_other": "{{count}} Personen"
+  },
+  "newTrip": {
+    "title": "Reise anlegen",
+    "tripName": "Name der Reise",
+    "destination": "Reiseziel",
+    "proposals": "Terminvorschläge",
+    "from": "Hinfahrt",
+    "to": "Rückfahrt",
+    "addProposal": "Weiteren Termin vorschlagen",
+    "removeProposal": "Terminvorschlag {{n}} entfernen",
+    "voteEndsAt": "Abstimmung endet am",
+    "budget": "Budget pro Person (€)",
+    "budgetHint": "Inklusive Bahnfahrt",
+    "participants": "Mitreisende",
+    "participantsHint": "Sie bekommen eine Einladung. Du bist automatisch dabei.",
+    "name": "Name",
+    "email": "E-Mail",
+    "language": "Sprache",
+    "addPerson": "Weitere Person einladen",
+    "removePerson": "Person {{n}} entfernen",
+    "submit": "Reise anlegen und einladen"
+  },
+  "trip": {
+    "notFound": "Diese Reise gibt es nicht oder du bist nicht dabei.",
+    "organizedBy": "organisiert von {{name}}",
+    "dates": "Reisezeitraum",
+    "milestones": "Fortschritt der Reise",
+    "milestoneState": {
+      "done": "erledigt",
+      "current": "aktuell",
+      "open": "offen"
+    },
+    "nowTitle": "Jetzt dran",
+    "until": "bis {{date}}",
+    "voteNow": "Jetzt abstimmen",
+    "viewVote": "Abstimmung ansehen",
+    "offersComing": "Die Angebote stellen wir in der nächsten Ausbaustufe bereit.",
+    "nothingToDo": "Gerade ist nichts zu tun. Wir melden uns.",
+    "participants": "Wer fährt mit",
+    "you": "du",
+    "leave": "Ich fahre nicht mit",
+    "remove": "{{name}} entfernen",
+    "confirmLeave": "Wirklich austreten? Deine Stimmen werden gelöscht.",
+    "confirmRemove": "{{name}} wirklich von der Reise entfernen?",
+    "invite": "Person einladen",
+    "inviteSubmit": "Einladen",
+    "activities": "Ideen für vor Ort",
+    "history": "Verlauf",
+    "noHistory": "Noch nichts passiert.",
+    "delete": "Reise löschen",
+    "confirmDelete": "Reise wirklich löschen? Das lässt sich nicht rückgängig machen."
+  },
+  "history": {
+    "trip": {
+      "created": "{{actor}} hat die Reise angelegt.",
+      "statusChanged": "Neuer Stand: {{status}}."
+    },
+    "participant": {
+      "invited": "{{actor}} hat {{name}} eingeladen.",
+      "left": "{{name}} fährt nicht mit.",
+      "removed": "{{actor}} hat {{name}} entfernt."
+    },
+    "proposal": {
+      "added": "{{actor}} schlägt {{range}} vor.",
+      "deleted": "{{actor}} hat den Vorschlag {{range}} gelöscht."
+    },
+    "vote": {
+      "cast": "{{actor}} kann: {{range}}",
+      "withdrawn": "{{actor}} kann doch nicht: {{range}}",
+      "closed": "{{actor}} hat die Abstimmung beendet: {{range}}",
+      "reopened": "{{actor}} hat die Abstimmung neu geöffnet."
+    },
+    "activity": {
+      "added": "{{actor}} hat eine Idee: {{text}}"
+    }
+  },
+  "vote": {
+    "progress": "Schritt {{current}} von {{total}}",
+    "steps": {
+      "dates": "Wann kannst du?",
+      "duration": "Wie lange?",
+      "destination": "Wohin?",
+      "activities": "Was wollen wir machen?"
+    },
+    "ended": "Die Abstimmung ist beendet. Du kannst die Ergebnisse nur noch ansehen.",
+    "closed": "Der Termin steht fest. Die Abstimmung ist abgeschlossen.",
+    "datesIntro": "Kreuze alle Termine an, an denen du kannst.",
+    "yesVotes_one": "{{count}} Zusage",
+    "yesVotes_other": "{{count}} Zusagen",
+    "nights_one": "{{count}} Nacht",
+    "nights_other": "{{count}} Nächte",
+    "leading": "vorn",
+    "saveDates": "Meine Termine speichern",
+    "saved": "Gespeichert.",
+    "deleteProposal": "Meinen Vorschlag löschen",
+    "suggest": "Anderen Termin vorschlagen",
+    "suggestSubmit": "Vorschlagen",
+    "durationIntro": "Die Dauer ergibt sich aus den Terminvorschlägen:",
+    "proposalCount_one": "{{count}} Vorschlag",
+    "proposalCount_other": "{{count}} Vorschläge",
+    "budget": "Budget: {{amount}} pro Person, inklusive Bahn",
+    "destinationHint": "Das Ziel hat die Organisation festgelegt.",
+    "activitiesIntro": "Sammelt Ideen – jede und jeder kann etwas beitragen.",
+    "noActivities": "Noch keine Ideen.",
+    "activityLabel": "Deine Idee",
+    "addActivity": "Idee hinzufügen",
+    "back": "Zurück",
+    "next": "Weiter",
+    "fine": "Passt",
+    "done": "Fertig",
+    "organizerTitle": "Abstimmung abschließen",
+    "chooseFinal": "Termin für die Reise",
+    "closeHint": "Die Abstimmung ist vorbei. Der Termin mit den meisten Zusagen ist vorausgewählt.",
+    "closeEarlyHint": "Die Abstimmung läuft noch. Du kannst sie trotzdem jetzt abschließen.",
+    "close": "Termin festlegen",
+    "reopenUntil": "Neue Runde bis",
+    "reopen": "Abstimmung neu öffnen"
+  },
+  "errors": {
+    "titleLength": "Bitte 3 bis 80 Zeichen.",
+    "destinationLength": "Bitte 2 bis 80 Zeichen.",
+    "proposalsRequired": "Bitte mindestens einen Termin vorschlagen.",
+    "proposalsTooMany": "Höchstens 10 Terminvorschläge.",
+    "proposalDuplicate": "Diesen Termin gibt es schon.",
+    "proposalInvalid": "Bitte einen Termin auswählen.",
+    "voteEndInvalid": "Bitte Datum und Uhrzeit angeben.",
+    "voteEndPast": "Das Abstimmungsende muss in der Zukunft liegen.",
+    "budgetInvalid": "Bitte einen Betrag in Euro angeben, z. B. 120.",
+    "budgetRange": "Bitte einen Betrag zwischen 1 € und 5.000 €.",
+    "participantsRequired": "Bitte mindestens eine Person einladen.",
+    "participantsTooMany": "Höchstens 20 Personen pro Reise.",
+    "nameLength": "Bitte 2 bis 80 Zeichen.",
+    "emailInvalid": "Bitte eine gültige E-Mail-Adresse angeben.",
+    "emailDuplicate": "Diese E-Mail-Adresse ist schon dabei.",
+    "languageInvalid": "Bitte eine Sprache wählen.",
+    "dateInvalid": "Bitte Hin- und Rückfahrt angeben.",
+    "dateOrder": "Die Rückfahrt muss nach der Hinfahrt liegen.",
+    "datePast": "Der Termin muss in der Zukunft liegen.",
+    "tooManyNights": "Höchstens 14 Nächte.",
+    "beforeVoteEnd": "Der Termin muss nach dem Ende der Abstimmung beginnen.",
+    "activityLength": "Bitte 2 bis 120 Zeichen."
   }
 }

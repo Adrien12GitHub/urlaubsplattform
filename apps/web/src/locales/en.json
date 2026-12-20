@@ -18,13 +18,189 @@
     "greeting": "Hi {{name}}!",
     "signedInAs": "Signed in as {{name}}",
     "role": "Role: {{role}}",
-    "customerRole": "Customer – your role depends on the trip",
-    "nextSlice": "Your trips and work views will appear here soon.",
+    "nextSlice": "The back-office work views follow in a later slice.",
     "logout": "Sign out"
   },
   "roles": {
     "BOOKING_STAFF": "Booking management",
     "BOOKING_LEAD": "Head of booking management",
     "PLATFORM_AGENT": "Platform (agent)"
+  },
+  "roleInTrip": {
+    "ORGANIZER": "Organiser",
+    "TRAVELER": "Traveller"
+  },
+  "languages": {
+    "de": "German",
+    "en": "English"
+  },
+  "status": {
+    "PLANNING": "Planning",
+    "PLAN_FIXED": "Plan is set",
+    "BOOKED": "Trip booked",
+    "ALL_ABOARD": "All aboard"
+  },
+  "steps": {
+    "vote": "Vote on dates",
+    "compareOffers": "Compare offers",
+    "booking": "Booking in progress",
+    "payment": "Pay your share",
+    "resolveCase": "We're sorting out a problem",
+    "meetingPoint": "Set the meeting point",
+    "meet": "Meet at the station"
+  },
+  "lanes": {
+    "group": "Up next: the whole group",
+    "organizer": "Up next: the organiser",
+    "platform": "Up next: the platform – automatic",
+    "bookingStaff": "Up next: our booking team"
+  },
+  "trips": {
+    "title": "My trips",
+    "new": "Create trip",
+    "empty": "No trips yet. Create the first one and invite your people.",
+    "people_one": "{{count}} person",
+    "people_other": "{{count}} people"
+  },
+  "newTrip": {
+    "title": "Create trip",
+    "tripName": "Trip name",
+    "destination": "Destination",
+    "proposals": "Date suggestions",
+    "from": "Outbound",
+    "to": "Return",
+    "addProposal": "Suggest another date",
+    "removeProposal": "Remove date suggestion {{n}}",
+    "voteEndsAt": "Voting ends on",
+    "budget": "Budget per person (€)",
+    "budgetHint": "Including the train",
+    "participants": "Fellow travellers",
+    "participantsHint": "They'll get an invitation. You're included automatically.",
+    "name": "Name",
+    "email": "Email",
+    "language": "Language",
+    "addPerson": "Invite another person",
+    "removePerson": "Remove person {{n}}",
+    "submit": "Create trip and invite"
+  },
+  "trip": {
+    "notFound": "This trip doesn't exist or you're not part of it.",
+    "organizedBy": "organised by {{name}}",
+    "dates": "Travel dates",
+    "milestones": "Trip progress",
+    "milestoneState": {
+      "done": "done",
+      "current": "current",
+      "open": "open"
+    },
+    "nowTitle": "Up next",
+    "until": "until {{date}}",
+    "voteNow": "Vote now",
+    "viewVote": "View vote",
+    "offersComing": "Offers will be available in the next release.",
+    "nothingToDo": "Nothing to do right now. We'll be in touch.",
+    "participants": "Who's coming",
+    "you": "you",
+    "leave": "I'm not coming",
+    "remove": "Remove {{name}}",
+    "confirmLeave": "Really leave? Your votes will be deleted.",
+    "confirmRemove": "Really remove {{name}} from the trip?",
+    "invite": "Invite someone",
+    "inviteSubmit": "Invite",
+    "activities": "Ideas for the trip",
+    "history": "History",
+    "noHistory": "Nothing has happened yet.",
+    "delete": "Delete trip",
+    "confirmDelete": "Really delete the trip? This cannot be undone."
+  },
+  "history": {
+    "trip": {
+      "created": "{{actor}} created the trip.",
+      "statusChanged": "New stage: {{status}}."
+    },
+    "participant": {
+      "invited": "{{actor}} invited {{name}}.",
+      "left": "{{name}} is not coming.",
+      "removed": "{{actor}} removed {{name}}."
+    },
+    "proposal": {
+      "added": "{{actor}} suggests {{range}}.",
+      "deleted": "{{actor}} deleted the suggestion {{range}}."
+    },
+    "vote": {
+      "cast": "{{actor}} can make {{range}}.",
+      "withdrawn": "{{actor}} can't make {{range}} after all.",
+      "closed": "{{actor}} closed the vote: {{range}}",
+      "reopened": "{{actor}} reopened the vote."
+    },
+    "activity": {
+      "added": "{{actor}} has an idea: {{text}}"
+    }
+  },
+  "vote": {
+    "progress": "Step {{current}} of {{total}}",
+    "steps": {
+      "dates": "When can you go?",
+      "duration": "How long?",
+      "destination": "Where to?",
+      "activities": "What shall we do?"
+    },
+    "ended": "Voting has ended. You can only view the results now.",
+    "closed": "The dates are set. Voting is closed.",
+    "datesIntro": "Tick every date that works for you.",
+    "yesVotes_one": "{{count}} yes",
+    "yesVotes_other": "{{count}} yes",
+    "nights_one": "{{count}} night",
+    "nights_other": "{{count}} nights",
+    "leading": "leading",
+    "saveDates": "Save my dates",
+    "saved": "Saved.",
+    "deleteProposal": "Delete my suggestion",
+    "suggest": "Suggest a weekend",
+    "suggestSubmit": "Suggest",
+    "durationIntro": "The length follows from the date suggestions:",
+    "proposalCount_one": "{{count}} suggestion",
+    "proposalCount_other": "{{count}} suggestions",
+    "budget": "Budget: {{amount}} per person, including the train",
+    "destinationHint": "The organiser has set the destination.",
+    "activitiesIntro": "Collect ideas – everyone can chip in.",
+    "noActivities": "No ideas yet.",
+    "activityLabel": "Your idea",
+    "addActivity": "Add idea",
+    "back": "Back",
+    "next": "Next",
+    "fine": "Looks good",
+    "done": "Done",
+    "organizerTitle": "Close the vote",
+    "chooseFinal": "Dates for the trip",
+    "closeHint": "Voting is over. The dates with the most yes votes are preselected.",
+    "closeEarlyHint": "Voting is still open. You can close it now anyway.",
+    "close": "Set the dates",
+    "reopenUntil": "New round until",
+    "reopen": "Reopen the vote"
+  },
+  "errors": {
+    "titleLength": "Please use 3 to 80 characters.",
+    "destinationLength": "Please use 2 to 80 characters.",
+    "proposalsRequired": "Please suggest at least one date.",
+    "proposalsTooMany": "At most 10 date suggestions.",
+    "proposalDuplicate": "This date has already been suggested.",
+    "proposalInvalid": "Please choose a date.",
+    "voteEndInvalid": "Please enter a date and time.",
+    "voteEndPast": "The end of voting must be in the future.",
+    "budgetInvalid": "Please enter an amount in euros, e.g. 120.",
+    "budgetRange": "Please enter an amount between €1 and €5,000.",
+    "participantsRequired": "Please invite at least one person.",
+    "participantsTooMany": "At most 20 people per trip.",
+    "nameLength": "Please use 2 to 80 characters.",
+    "emailInvalid": "Please enter a valid email address.",
+    "emailDuplicate": "This email address is already on the list.",
+    "languageInvalid": "Please choose a language.",
+    "dateInvalid": "Please enter outbound and return dates.",
+    "dateOrder": "The return must be after the outbound date.",
+    "datePast": "The date must be in the future.",
+    "tooManyNights": "At most 14 nights.",
+    "beforeVoteEnd": "The trip must start after voting ends.",
+    "activityLength": "Please use 2 to 120 characters."
   }
 }

@@ -17,6 +17,7 @@ const app = await buildApp({
   secureCookies: config.NODE_ENV === 'production',
   webDistDir: config.WEB_DIST_DIR ?? path.resolve(import.meta.dirname, '../../web/dist'),
   logger: true,
+  processRunner,
 });
 
 const stopTimerJob = startTimerJob(processRunner, app.log);

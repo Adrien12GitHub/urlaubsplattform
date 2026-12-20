@@ -6,6 +6,9 @@ import { authRoutes } from './auth/auth-routes.ts';
 import type { Db } from './db.ts';
 import { healthRoutes } from './health/health-routes.ts';
 import { registerErrorHandler } from './http-error.ts';
+import type { ProcessRunner } from './process/process-runner.ts';
+import { tripRoutes } from './trips/trip-routes.ts';
+import { TripService } from './trips/trip-service.ts';
 
 export interface AppOptions {
   db: Db;
@@ -14,6 +17,9 @@ export interface AppOptions {
   /** Gebautes Frontend (live). Fehlt es, liefert die API nur /api aus. */
   webDistDir?: string | undefined;
   logger?: boolean;
+  processRunner: ProcessRunner;
+  /** Für Tests: feste Uhrzeit */
+  clock?: () => Date;
 }
 
 /**
@@ -35,6 +41,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   await app.register(healthRoutes, { db: options.db });
   await app.register(authRoutes, { db: options.db, session: { secureCookies: options.secureCookies } });
+  const trips = new TripService({
+    db: options.db,
+    runner: options.processRunner,
+    ...(options.clock && { clock: options.clock }),
+  });
+  await app.register(tripRoutes, { db: options.db, trips });
 
   if (options.webDistDir && fs.existsSync(options.webDistDir)) {
     await app.register(fastifyStatic, { root: options.webDistDir, wildcard: false });
