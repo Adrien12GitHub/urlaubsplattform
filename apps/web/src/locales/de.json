@@ -1,0 +1,30 @@
+{
+  "app": {
+    "name": "Urlaubsplattform",
+    "skipToContent": "Zum Inhalt springen",
+    "language": "Sprache",
+    "loading": "Wird geladen …",
+    "error": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
+  },
+  "login": {
+    "title": "Anmelden",
+    "intro": "Demo-Anmeldung: Wähle eine Persona. Es gibt keine Registrierung und kein Passwort.",
+    "customers": "Reisegruppe",
+    "backoffice": "Backoffice",
+    "as": "Als {{name}} anmelden",
+    "failed": "Anmeldung fehlgeschlagen."
+  },
+  "home": {
+    "greeting": "Hallo {{name}}!",
+    "signedInAs": "Angemeldet als {{name}}",
+    "role": "Rolle: {{role}}",
+    "customerRole": "Kund:in – deine Rolle ergibt sich aus der jeweiligen Reise",
+    "nextSlice": "Hier erscheinen bald deine Reisen bzw. die Arbeitsansichten.",
+    "logout": "Abmelden"
+  },
+  "roles": {
+    "BOOKING_STAFF": "Buchungsmanagement",
+    "BOOKING_LEAD": "Leitung Buchungsmanagement",
+    "PLATFORM_AGENT": "Plattform (Agent)"
+  }
+}

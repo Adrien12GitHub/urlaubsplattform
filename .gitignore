@@ -1,0 +1,36 @@
+docs/Domaenenmodell_Urlaubsreise_planen_und_buchen.pdf
+docs/Personas_Urlaubsreise_planen_und_buchen.pdf
+docs/Prozess-Steckbrief_1-Seite.pdf
+docs/Masken_Urlaubsreise_planen_und_buchen.pdf
+docs/Rechte-Matrix_Urlaubsreise_planen_und_buchen.pdf
+docs/prototype/prozesslandkarte.html
+docs/Prozesslandkarte/BPMN(L3).png
+docs/Prozesslandkarte/Kernprozess(L1).jpeg
+docs/Prozesslandkarte/Landkarte(L0).jpeg
+docs/Prozesslandkarte/Prozesskette(L2).jpeg
+docs/Präsentationen/Prozesslandkarte_der_Zukunft.pptx
+docs/Präsentationen/Urlaubsplattform_Prozessebenen_L0_bis_L3.pptx
+docs/CLAUDE_CODE_PROMPT.md
+
+# Abhängigkeiten und Build-Ergebnisse
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+apps/api/src/generated/
+
+# Umgebung (nur .env.example wird eingecheckt)
+.env
+.env.*
+!.env.example
+
+# Tests
+playwright-report/
+test-results/
+
+# Editor/OS
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/

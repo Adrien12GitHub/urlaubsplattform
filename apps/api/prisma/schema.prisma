@@ -1,0 +1,67 @@
+// Datenmodell der Urlaubsplattform. Fachliche Grundlage: docs/02-domaenenmodell.md
+// Tabellen/Spalten in snake_case, Modelle/Felder im Code in camelCase (Glossar).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Language {
+  de
+  en
+}
+
+enum GlobalRole {
+  BOOKING_STAFF
+  BOOKING_LEAD
+  PLATFORM_AGENT
+}
+
+/// Reisende (Stammdaten, personenbezogen)
+model Traveler {
+  id        String       @id @default(uuid()) @db.Uuid
+  name      String
+  email     String       @unique
+  language  Language     @default(de)
+  createdAt DateTime     @default(now()) @map("created_at")
+  account   UserAccount?
+
+  @@map("traveler")
+}
+
+/// Persona-Login. Kund:innen verweisen auf ihre Reisenden-Daten, Backoffice und Agent haben eine globale Rolle.
+model UserAccount {
+  id          String      @id @default(uuid()) @db.Uuid
+  login       String      @unique
+  displayName String      @map("display_name")
+  globalRole  GlobalRole? @map("global_role")
+  /// Agent-Konten können sich nicht über die Persona-Auswahl anmelden.
+  canLogin    Boolean     @default(true) @map("can_login")
+  travelerId  String?     @unique @map("traveler_id") @db.Uuid
+  traveler    Traveler?   @relation(fields: [travelerId], references: [id])
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  @@map("user_account")
+}
+
+/// Gespeicherter Zustand der BPMN-Engine je Reise (ADR 0001). Die Reise-Relation folgt in Scheibe 2.
+model ProcessInstance {
+  id          String   @id @default(uuid()) @db.Uuid
+  businessKey String   @unique @map("business_key")
+  engineState Json     @map("engine_state")
+  /// Aktive Aufgaben/Ereignisse laut Engine, für Anzeige und Dashboard
+  activeSteps String[] @map("active_steps")
+  completed   Boolean  @default(false)
+  /// Optimistische Sperre: verhindert, dass zwei Anfragen denselben Zustand überschreiben
+  version     Int      @default(0)
+  /// Nächster fälliger Timer (z. B. 48-Std.-Frist). Ein Job setzt fällige Instanzen fort – auch nach Neustart.
+  timerDueAt  DateTime? @map("timer_due_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([timerDueAt])
+  @@map("process_instance")
+}

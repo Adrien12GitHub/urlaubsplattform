@@ -1,0 +1,37 @@
+import type { FastifyError, FastifyInstance } from 'fastify';
+import { ZodError } from 'zod';
+
+/** Fachlicher Fehler mit HTTP-Status; die Nachricht darf an die Oberfläche gehen. */
+export class HttpError extends Error {
+  readonly statusCode: number;
+
+  constructor(statusCode: number, message: string) {
+    super(message);
+    this.name = 'HttpError';
+    this.statusCode = statusCode;
+  }
+}
+
+/**
+ * Einheitliche Fehlerantworten. Unerwartete Fehler werden geloggt, die Antwort verrät aber keine Details
+ * (keine Stacktraces, keine SQL-Meldungen).
+ */
+export function registerErrorHandler(app: FastifyInstance): void {
+  app.setErrorHandler((error: FastifyError | Error, request, reply) => {
+    if (error instanceof ZodError) {
+      return reply.status(400).send({
+        error: 'Ungültige Eingabe',
+        issues: error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
+      });
+    }
+    if (error instanceof HttpError) {
+      return reply.status(error.statusCode).send({ error: error.message });
+    }
+    const statusCode = 'statusCode' in error && typeof error.statusCode === 'number' ? error.statusCode : 500;
+    if (statusCode < 500) {
+      return reply.status(statusCode).send({ error: error.message });
+    }
+    request.log.error({ err: error }, 'Unerwarteter Fehler');
+    return reply.status(500).send({ error: 'Interner Fehler' });
+  });
+}

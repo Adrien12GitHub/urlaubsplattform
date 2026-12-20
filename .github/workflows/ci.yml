@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17.12-alpine
+        env:
+          POSTGRES_USER: urlaub
+          POSTGRES_PASSWORD: urlaub_ci
+          POSTGRES_DB: urlaub
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U urlaub -d urlaub"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      DATABASE_URL: postgresql://urlaub:urlaub_ci@localhost:5432/urlaub
+      TEST_DATABASE_URL: postgresql://urlaub:urlaub_ci@localhost:5432/urlaub_test
+      SESSION_SECRET: ci-secret-nur-fuer-tests-0123456789
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm format:check
+      - run: pnpm test
+      - run: pnpm build
