@@ -47,6 +47,7 @@ model Traveler {
   proposals      DateProposal[]
   votes          Vote[]
   payments       Payment[]
+  reportedCases  SupportCase[]
 
   @@map("traveler")
 }
@@ -106,6 +107,8 @@ model Trip {
   bookings             Booking[]
   outboxMessages       OutboxMessage[]
   payments             Payment[]
+  cases                SupportCase[]
+  approvals            Approval[]
 
   @@map("trip")
 }
@@ -331,8 +334,86 @@ model MockPaymentLink {
   language    Language
   declineCard Boolean               @map("decline_card")
   returnUrl   String                @map("return_url")
+  /// Erlaubte Zahlarten; „Andere Zahlart“ schickt einen Link ohne Karte
+  methods     PaymentMethod[]       @default([CARD, PAYPAL, TRANSFER])
   status      MockPaymentLinkStatus @default(OPEN)
   createdAt   DateTime              @default(now()) @map("created_at")
 
   @@map("mock_payment_link")
+}
+
+enum CaseStatus {
+  OPEN
+  RETRYING
+  WAITING_FOR_PARTNER
+  RESOLVED
+}
+
+enum CaseSource {
+  CUSTOMER_REPORT
+  PAYMENT_DEADLINE
+  BOOKING_FAILED
+  PARTNER_UNREACHABLE
+}
+
+/// Supportfall (personenbezogen). Wird nie gelöscht, nur der Status ändert sich.
+model SupportCase {
+  id                   String     @id @default(uuid()) @db.Uuid
+  /// Lesbare Fallnummer für Suche und Gespräche (A16), beginnt bei 7001
+  number               Int        @unique @default(autoincrement())
+  tripId               String     @map("trip_id") @db.Uuid
+  source               CaseSource
+  /// Freitext der meldenden Person oder fachliche Beschreibung der Plattform
+  problem              String
+  reportedByTravelerId String?    @map("reported_by_traveler_id") @db.Uuid
+  status               CaseStatus @default(OPEN)
+  createdAt            DateTime   @default(now()) @map("created_at")
+  resolvedAt           DateTime?  @map("resolved_at")
+  trip                 Trip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  reportedBy           Traveler?  @relation(fields: [reportedByTravelerId], references: [id])
+  notes                CaseNote[]
+  approvals            Approval[]
+
+  @@index([status, createdAt])
+  @@map("support_case")
+}
+
+/// Interne Notiz – nur für das Backoffice, nie in Kunden-Antworten. Nur anhängen.
+model CaseNote {
+  id              String      @id @default(uuid()) @db.Uuid
+  caseId          String      @map("case_id") @db.Uuid
+  authorAccountId String?     @map("author_account_id") @db.Uuid
+  authorName      String      @map("author_name")
+  text            String
+  createdAt       DateTime    @default(now()) @map("created_at")
+  supportCase     SupportCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([caseId, createdAt])
+  @@map("case_note")
+}
+
+enum ApprovalStatus {
+  REQUESTED
+  GRANTED
+  REJECTED
+}
+
+/// Vier-Augen-Antrag „Buchung trotz offener Zahlung freigeben“
+model Approval {
+  id                   String         @id @default(uuid()) @db.Uuid
+  tripId               String         @map("trip_id") @db.Uuid
+  caseId               String         @map("case_id") @db.Uuid
+  requestedByAccountId String         @map("requested_by_account_id") @db.Uuid
+  requestedByName      String         @map("requested_by_name")
+  reason               String
+  status               ApprovalStatus @default(REQUESTED)
+  decidedByAccountId   String?        @map("decided_by_account_id") @db.Uuid
+  decidedByName        String?        @map("decided_by_name")
+  requestedAt          DateTime       @default(now()) @map("requested_at")
+  decidedAt            DateTime?      @map("decided_at")
+  trip                 Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  supportCase          SupportCase    @relation(fields: [caseId], references: [id], onDelete: Cascade)
+
+  @@index([status, requestedAt])
+  @@map("approval")
 }

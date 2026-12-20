@@ -232,7 +232,22 @@
     "offerOutdated": "Die Gruppe hat sich geändert. Wir haben die Preise neu berechnet.",
     "offerOverBudget": "Dieses Angebot liegt über dem Budget.",
     "budgetNotHigher": "Das neue Budget muss höher sein als das bisherige.",
-    "paymentLinkUsed": "Dieser Zahlungslink ist nicht mehr gültig."
+    "paymentLinkUsed": "Dieser Zahlungslink ist nicht mehr gültig.",
+    "problemRequired": "Bitte beschreib kurz das Problem.",
+    "problemTooLong": "Bitte fasse dich kürzer (höchstens 1000 Zeichen).",
+    "noteRequired": "Bitte gib eine Notiz ein.",
+    "noteTooLong": "Höchstens 2000 Zeichen.",
+    "reasonTooShort": "Bitte begründe ausführlicher (mindestens 10 Zeichen).",
+    "alreadyReported": "Du hast bereits ein Problem gemeldet – wir kümmern uns.",
+    "caseResolved": "Der Fall ist schon erledigt.",
+    "paymentNotResendable": "Dieser Anteil ist bereits bezahlt.",
+    "approvalPending": "Es gibt schon einen offenen Antrag.",
+    "approvalNotPossible": "Eine Freigabe ist in diesem Schritt nicht möglich.",
+    "approvalDecided": "Über diese Freigabe wurde schon entschieden.",
+    "ownRequest": "Über den eigenen Antrag entscheidet eine andere Person.",
+    "methodNotAllowed": "Diese Zahlart ist hier nicht möglich.",
+    "conflict": "Das wurde gerade geändert. Bitte lade die Seite neu.",
+    "unknown": "Das hat nicht geklappt."
   },
   "offers": {
     "title": "Angebote vergleichen",
@@ -307,5 +322,157 @@
     "succeeded": "Zahlung erfolgreich",
     "declined": "Zahlung abgelehnt",
     "back": "Zurück zur Reise"
+  },
+  "backoffice": {
+    "nav": "Backoffice"
+  },
+  "cases": {
+    "title": "Offene Fälle",
+    "titleCount": "Offene Fälle ({{count}})",
+    "search": "Suche",
+    "searchPlaceholder": "Reise, Ziel oder Nummer",
+    "statusFilter": "Status",
+    "onlyOpen": "Nur offene",
+    "all": "Alle",
+    "empty": "Keine offenen Fälle.",
+    "case": "Fall",
+    "trip": "Reise",
+    "problem": "Problem",
+    "departure": "Abreise",
+    "status": "Status",
+    "paymentSummary_one": "{{paid}} von {{total}} bezahlt, {{count}} abgelehnt",
+    "paymentSummary_other": "{{paid}} von {{total}} bezahlt, {{count}} abgelehnt",
+    "paymentSummary_zero": "{{paid}} von {{total}} bezahlt"
+  },
+  "case": {
+    "title": "Fall #{{number}}",
+    "notFound": "Diesen Fall gibt es nicht.",
+    "departure": "Abreise {{date}}",
+    "step": "Schritt: {{step}}",
+    "problem": "Problem",
+    "reportedBy": "Gemeldet von {{name}}",
+    "language": "Bevorzugte Sprache: {{language}}",
+    "actions": "Was jetzt?",
+    "resendLink": "Zahlungslink neu senden ({{language}}) – {{name}}",
+    "otherMethod": "Andere Zahlart",
+    "linkSent": "Neuer Zahlungslink ist unterwegs.",
+    "resolve": "Fall erledigt",
+    "task10Hint": "Aufgabe 10 endet, sobald alle Anteile bezahlt sind oder die Leitung die Buchung freigibt.",
+    "requestApproval": "Freigabe beantragen",
+    "requestApprovalSubmit": "Freigabe beantragen",
+    "reason": "Begründung für die Leitung",
+    "reasonHint": "Mindestens {{count}} Zeichen. Die Buchung wird trotz offener Zahlung bestätigt.",
+    "approvals": "Freigaben",
+    "noApprovals": "Noch keine Freigabe beantragt.",
+    "notes": "Interne Notizen",
+    "newNote": "Neue interne Notiz",
+    "notesInternal": "Nur für das Backoffice sichtbar – nie für Kund:innen.",
+    "addNote": "Notiz speichern",
+    "noNotes": "Noch keine Notizen.",
+    "history": "Verlauf (AuditLog)"
+  },
+  "caseStatus": {
+    "OPEN": "Offen",
+    "RETRYING": "Wird wiederholt",
+    "WAITING_FOR_PARTNER": "Wartet auf Partner",
+    "RESOLVED": "Erledigt"
+  },
+  "caseSources": {
+    "CUSTOMER_REPORT": "Problem gemeldet",
+    "PAYMENT_DEADLINE": "Zahlungsfrist abgelaufen",
+    "BOOKING_FAILED": "Buchung fehlgeschlagen",
+    "PARTNER_UNREACHABLE": "Partner nicht erreichbar"
+  },
+  "approvals": {
+    "title": "Freigaben",
+    "titleCount": "Freigaben ({{count}})",
+    "onlyOpen": "Nur offene",
+    "empty": "Keine offenen Freigaben.",
+    "heading": "Buchung trotz offener Zahlung: {{destination}} · #{{number}}",
+    "requestedBy": "Beantragt von {{name}} am {{date}}",
+    "reason": "Begründung",
+    "decidedBy": "entschieden von {{name}}",
+    "grant": "Freigeben",
+    "reject": "Ablehnen",
+    "blocked": {
+      "ownRequest": "Gesperrt: Du hast diese Freigabe selbst beantragt. Eine andere Person aus der Leitung muss entscheiden (Vier-Augen-Prinzip).",
+      "other": "Du darfst über diese Freigabe nicht entscheiden."
+    }
+  },
+  "approvalStatus": {
+    "REQUESTED": "Beantragt",
+    "GRANTED": "Erteilt",
+    "REJECTED": "Abgelehnt"
+  },
+  "report": {
+    "title": "Problem melden",
+    "label": "Was ist los?",
+    "hint": "Unser Buchungsteam meldet sich bei dir.",
+    "submit": "Problem melden",
+    "onItTitle": "Wir kümmern uns",
+    "onIt": "Danke für deine Meldung. Unser Buchungsteam kümmert sich darum.",
+    "resolved": "Dein gemeldetes Problem ist erledigt."
+  },
+  "auditActions": {
+    "case": {
+      "opened": "Fall eröffnet",
+      "noteAdded": "interne Notiz hinzugefügt",
+      "resolved": "Fall erledigt"
+    },
+    "approval": {
+      "requested": "Freigabe beantragt",
+      "granted": "Freigabe erteilt",
+      "rejected": "Freigabe abgelehnt"
+    },
+    "payment": {
+      "linkRenewed": "Zahlungslink neu gesendet",
+      "linksSent": "Zahlungslinks verschickt",
+      "paid": "Anteil bezahlt",
+      "declined": "Zahlung abgelehnt",
+      "webhookIgnored": "Zahlungsmeldung ignoriert"
+    },
+    "payments": {
+      "allPaid": "Alle Anteile bezahlt"
+    },
+    "booking": {
+      "reserved": "Reservierung bestätigt",
+      "confirmed": "Buchung bestätigt",
+      "failed": "Reservierung fehlgeschlagen"
+    },
+    "offer": {
+      "chosen": "Angebot gewählt"
+    },
+    "trip": {
+      "statusChanged": "Neuer Status",
+      "created": "Reise angelegt",
+      "deleted": "Reise gelöscht"
+    },
+    "outbox": {
+      "failed": "Auftrag endgültig gescheitert"
+    },
+    "activity": {
+      "added": "Idee hinzugefügt"
+    },
+    "budget": {
+      "raised": "Budget erhöht"
+    },
+    "offers": {
+      "refreshed": "Angebote abgerufen"
+    },
+    "participant": {
+      "invited": "Person eingeladen",
+      "left": "Reise verlassen",
+      "removed": "Person entfernt"
+    },
+    "proposal": {
+      "added": "Zeitraum vorgeschlagen",
+      "deleted": "Zeitraum gelöscht"
+    },
+    "vote": {
+      "cast": "abgestimmt",
+      "withdrawn": "Stimme zurückgezogen",
+      "closed": "Abstimmung beendet",
+      "reopened": "Abstimmung neu geöffnet"
+    }
   }
 }

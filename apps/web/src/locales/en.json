@@ -232,7 +232,22 @@
     "offerOutdated": "The group has changed. We recalculated the prices.",
     "offerOverBudget": "This offer is over budget.",
     "budgetNotHigher": "The new budget must be higher than the current one.",
-    "paymentLinkUsed": "This payment link is no longer valid."
+    "paymentLinkUsed": "This payment link is no longer valid.",
+    "problemRequired": "Please describe the problem briefly.",
+    "problemTooLong": "Please keep it shorter (1000 characters max).",
+    "noteRequired": "Please enter a note.",
+    "noteTooLong": "2000 characters max.",
+    "reasonTooShort": "Please give a fuller reason (at least 10 characters).",
+    "alreadyReported": "You have already reported a problem – we're on it.",
+    "caseResolved": "This case is already resolved.",
+    "paymentNotResendable": "This share has already been paid.",
+    "approvalPending": "There is already an open request.",
+    "approvalNotPossible": "An approval is not possible at this step.",
+    "approvalDecided": "This approval has already been decided.",
+    "ownRequest": "Someone else decides on your own request.",
+    "methodNotAllowed": "This payment method is not available here.",
+    "conflict": "This was just changed. Please reload the page.",
+    "unknown": "That did not work."
   },
   "offers": {
     "title": "Compare offers",
@@ -307,5 +322,157 @@
     "succeeded": "Payment successful",
     "declined": "Payment declined",
     "back": "Back to the trip"
+  },
+  "backoffice": {
+    "nav": "Back office"
+  },
+  "cases": {
+    "title": "Open cases",
+    "titleCount": "Open cases ({{count}})",
+    "search": "Search",
+    "searchPlaceholder": "Trip, destination or number",
+    "statusFilter": "Status",
+    "onlyOpen": "Open only",
+    "all": "All",
+    "empty": "No open cases.",
+    "case": "Case",
+    "trip": "Trip",
+    "problem": "Problem",
+    "departure": "Departure",
+    "status": "Status",
+    "paymentSummary_one": "{{paid}} of {{total}} paid, {{count}} declined",
+    "paymentSummary_other": "{{paid}} of {{total}} paid, {{count}} declined",
+    "paymentSummary_zero": "{{paid}} of {{total}} paid"
+  },
+  "case": {
+    "title": "Case #{{number}}",
+    "notFound": "This case does not exist.",
+    "departure": "Departure {{date}}",
+    "step": "Step: {{step}}",
+    "problem": "Problem",
+    "reportedBy": "Reported by {{name}}",
+    "language": "Preferred language: {{language}}",
+    "actions": "What now?",
+    "resendLink": "Resend payment link ({{language}}) – {{name}}",
+    "otherMethod": "Other payment method",
+    "linkSent": "A new payment link is on its way.",
+    "resolve": "Case resolved",
+    "task10Hint": "Task 10 ends as soon as every share is paid or the lead approves the booking.",
+    "requestApproval": "Request approval",
+    "requestApprovalSubmit": "Request approval",
+    "reason": "Reason for the lead",
+    "reasonHint": "At least {{count}} characters. The booking is confirmed despite the open payment.",
+    "approvals": "Approvals",
+    "noApprovals": "No approval requested yet.",
+    "notes": "Internal notes",
+    "newNote": "New internal note",
+    "notesInternal": "Visible to the back office only – never to customers.",
+    "addNote": "Save note",
+    "noNotes": "No notes yet.",
+    "history": "History (audit log)"
+  },
+  "caseStatus": {
+    "OPEN": "Open",
+    "RETRYING": "Retrying",
+    "WAITING_FOR_PARTNER": "Waiting for partner",
+    "RESOLVED": "Resolved"
+  },
+  "caseSources": {
+    "CUSTOMER_REPORT": "Problem reported",
+    "PAYMENT_DEADLINE": "Payment deadline passed",
+    "BOOKING_FAILED": "Booking failed",
+    "PARTNER_UNREACHABLE": "Partner unreachable"
+  },
+  "approvals": {
+    "title": "Approvals",
+    "titleCount": "Approvals ({{count}})",
+    "onlyOpen": "Open only",
+    "empty": "No open approvals.",
+    "heading": "Booking despite open payment: {{destination}} · #{{number}}",
+    "requestedBy": "Requested by {{name}} on {{date}}",
+    "reason": "Reason",
+    "decidedBy": "decided by {{name}}",
+    "grant": "Approve",
+    "reject": "Reject",
+    "blocked": {
+      "ownRequest": "Locked: you requested this approval yourself. Another lead has to decide (four-eyes principle).",
+      "other": "You may not decide on this approval."
+    }
+  },
+  "approvalStatus": {
+    "REQUESTED": "Requested",
+    "GRANTED": "Granted",
+    "REJECTED": "Rejected"
+  },
+  "report": {
+    "title": "Report a problem",
+    "label": "What is wrong?",
+    "hint": "Our booking team will get back to you.",
+    "submit": "Report problem",
+    "onItTitle": "We're on it",
+    "onIt": "Thanks for letting us know. Our booking team is taking care of it.",
+    "resolved": "The problem you reported has been resolved."
+  },
+  "auditActions": {
+    "case": {
+      "opened": "case opened",
+      "noteAdded": "internal note added",
+      "resolved": "case resolved"
+    },
+    "approval": {
+      "requested": "approval requested",
+      "granted": "approval granted",
+      "rejected": "approval rejected"
+    },
+    "payment": {
+      "linkRenewed": "payment link resent",
+      "linksSent": "payment links sent",
+      "paid": "share paid",
+      "declined": "payment declined",
+      "webhookIgnored": "payment notice ignored"
+    },
+    "payments": {
+      "allPaid": "all shares paid"
+    },
+    "booking": {
+      "reserved": "reservation confirmed",
+      "confirmed": "booking confirmed",
+      "failed": "reservation failed"
+    },
+    "offer": {
+      "chosen": "offer chosen"
+    },
+    "trip": {
+      "statusChanged": "new status",
+      "created": "trip created",
+      "deleted": "trip deleted"
+    },
+    "outbox": {
+      "failed": "job failed for good"
+    },
+    "activity": {
+      "added": "idea added"
+    },
+    "budget": {
+      "raised": "budget raised"
+    },
+    "offers": {
+      "refreshed": "offers fetched"
+    },
+    "participant": {
+      "invited": "person invited",
+      "left": "left the trip",
+      "removed": "person removed"
+    },
+    "proposal": {
+      "added": "dates proposed",
+      "deleted": "dates deleted"
+    },
+    "vote": {
+      "cast": "voted",
+      "withdrawn": "vote withdrawn",
+      "closed": "vote closed",
+      "reopened": "vote reopened"
+    }
   }
 }

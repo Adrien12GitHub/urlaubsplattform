@@ -1,17 +1,28 @@
+import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import type { CurrentUser } from '../api.ts';
+import { Navigate, NavLink } from 'react-router';
+import { api, type CurrentUser } from '../api.ts';
 
-/** Startseite für das Backoffice; die Arbeitsansichten folgen in Scheibe 5. */
+/** Startseite je Rolle: Buchungsmanagement und Agent → offene Fälle, Leitung → Freigaben (Maske 5) */
 export function HomePage({ user }: { user: CurrentUser }) {
-  const { t } = useTranslation();
-  const firstName = user.displayName.split(' ')[0] ?? user.displayName;
+  return <Navigate to={user.globalRole === 'BOOKING_LEAD' ? '/approvals' : '/cases'} replace />;
+}
 
+/** Navigation im Backoffice mit Anzahl offener Fälle und Freigaben */
+export function BackofficeNav({ user }: { user: CurrentUser }) {
+  const { t } = useTranslation();
+  const cases = useQuery({
+    queryKey: ['cases', '', 'open'],
+    queryFn: () => api.cases({ query: '', status: 'open' }),
+  });
+  const approvals = useQuery({ queryKey: ['approvals', 'open'], queryFn: () => api.approvals('open') });
   return (
-    <section className="page" aria-labelledby="home-title">
-      <h1 id="home-title">{t('home.greeting', { name: firstName })}</h1>
-      <p>{t('home.signedInAs', { name: user.displayName })}</p>
-      {user.globalRole && <p>{t('home.role', { role: t(`roles.${user.globalRole}`) })}</p>}
-      <p>{t('home.nextSlice')}</p>
-    </section>
+    <nav className="backoffice-nav" aria-label={t('backoffice.nav')}>
+      <NavLink to="/cases">{t('cases.titleCount', { count: cases.data?.length ?? 0 })}</NavLink>
+      <NavLink to="/approvals">{t('approvals.titleCount', { count: approvals.data?.length ?? 0 })}</NavLink>
+      <span className="muted">
+        {user.displayName} · {t(`roles.${user.globalRole}`)}
+      </span>
+    </nav>
   );
 }

@@ -80,6 +80,8 @@ export interface TripDetail extends Omit<TripSummary, 'myRole'> {
   myPayment: OwnPaymentView | null;
   /** Wer hat bezahlt – Organisator/in und Backoffice; sonst null */
   payments: PaymentOverviewEntry[] | null;
+  /** Eigene Problemmeldung: nur ob sie bearbeitet wird – keine Notizen, kein Fallinhalt (Kund:innen: Fall –) */
+  myReport: { status: 'OPEN' | 'RESOLVED'; reportedAt: string } | null;
   /** Komfort für die Oberfläche – geschützt wird ausschließlich serverseitig */
   can: Record<(typeof UI_ACTIONS)[number], boolean>;
   history: HistoryEntry[];
@@ -110,6 +112,7 @@ const UI_ACTIONS = [
   'offer.choose',
   'budget.raise',
   'payment.pay',
+  'case.report',
 ] as const;
 
 /**
@@ -257,6 +260,12 @@ export class TripService {
         },
         bookings: { include: { partner: { select: { name: true } } }, orderBy: { kind: 'asc' } },
         payments: { include: { traveler: { select: { name: true } } } },
+        cases: {
+          where: { reportedByTravelerId: actor.travelerId ?? '00000000-0000-0000-0000-000000000000' },
+          select: { status: true, createdAt: true },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+        },
       },
     });
     const instance = await this.#db.processInstance.findUnique({ where: { businessKey: tripId } });
@@ -331,6 +340,12 @@ export class TripService {
         record.payments.length > 0 && allowed('payments.readOverview')
           ? toOverview(record.payments, actor.travelerId, allowed('payments.readDetails'))
           : null,
+      myReport: record.cases[0]
+        ? {
+            status: record.cases[0].status === 'RESOLVED' ? 'RESOLVED' : 'OPEN',
+            reportedAt: record.cases[0].createdAt.toISOString(),
+          }
+        : null,
       can,
       history: record.auditEntries.map((entry) => ({
         at: entry.createdAt.toISOString(),

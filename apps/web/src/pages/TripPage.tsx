@@ -20,6 +20,7 @@ function platformBusy(trip: TripDetail): boolean {
   return (
     trip.bookings.length < 2 ||
     trip.currentStep?.key === 'payment' ||
+    trip.currentStep?.key === 'resolveCase' ||
     (trip.status === 'BOOKED' && trip.bookings.some((b) => b.status === 'RESERVED'))
   );
 }
@@ -83,6 +84,7 @@ function TripView({ trip }: { trip: TripDetail }) {
 
       {trip.chosenOffer && <ChosenTrip trip={trip} />}
       {(trip.myPayment || trip.payments) && <Payments trip={trip} />}
+      {(trip.can['case.report'] || trip.myReport) && <ReportProblem trip={trip} />}
 
       <h2>{t('trip.participants')}</h2>
       <Participants trip={trip} />
@@ -138,7 +140,7 @@ function NowCard({ trip }: { trip: TripDetail }) {
         ) : (
           <p className="hint">{t('trip.organizerComparing')}</p>
         ))}
-      {step.key === 'payment' && <PaymentNow trip={trip} />}
+      {(step.key === 'payment' || step.key === 'resolveCase') && <PaymentNow trip={trip} />}
     </div>
   );
 }
@@ -161,7 +163,10 @@ function PaymentNow({ trip }: { trip: TripDetail }) {
       </a>
     );
   }
-  if (mine.status === 'DECLINED') return <p className="hint">{t('payments.declinedHint')}</p>;
+  if (mine.status === 'DECLINED') {
+    // Bei gemeldetem Problem sagt die Karte „Wir kümmern uns“ alles Nötige.
+    return trip.myReport?.status === 'OPEN' ? null : <p className="hint">{t('payments.declinedHint')}</p>;
+  }
   return <p className="hint">{t('payments.waitingForOthers')}</p>;
 }
 
@@ -225,6 +230,65 @@ function PaymentStatusText({ status }: { status: keyof typeof PAYMENT_SYMBOL }) 
 }
 
 /** Gewähltes Angebot und Buchungsstand – Mitreisende sehen Status und Tickets, keine Beträge (¹⁰). */
+/** „Problem melden“ – Kund:innen sehen danach nur „Wir kümmern uns“, nie Notizen oder Fallinhalt */
+function ReportProblem({ trip }: { trip: TripDetail }) {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const [problem, setProblem] = useState('');
+  const [error, setError] = useState<string | undefined>();
+  const report = useMutation({
+    mutationFn: () => api.reportProblem(trip.id, problem),
+    onSuccess: async () => {
+      setProblem('');
+      setError(undefined);
+      await queryClient.invalidateQueries({ queryKey: ['trip', trip.id] });
+    },
+    onError: (err) =>
+      setError(err instanceof ApiError ? (err.issues[0]?.message ?? err.code ?? 'unknown') : 'unknown'),
+  });
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    report.mutate();
+  };
+
+  if (trip.myReport?.status === 'OPEN') {
+    return (
+      <div className="card report-status" role="status">
+        <h2 className="now-title">
+          <span aria-hidden="true">🛟 </span>
+          {t('report.onItTitle')}
+        </h2>
+        <p>{t('report.onIt')}</p>
+      </div>
+    );
+  }
+  return (
+    <>
+      {trip.myReport?.status === 'RESOLVED' && (
+        <p className="hint" role="status">
+          <span aria-hidden="true">✓ </span>
+          {t('report.resolved')}
+        </p>
+      )}
+      {trip.can['case.report'] && (
+        <details className="inline-form">
+          <summary>{t('report.title')}</summary>
+          <form onSubmit={submit} noValidate className="form">
+            <Field id="report-problem" label={t('report.label')} hint={t('report.hint')} error={error}>
+              {(p) => (
+                <textarea {...p} rows={3} value={problem} onChange={(e) => setProblem(e.target.value)} />
+              )}
+            </Field>
+            <button type="submit" className="secondary" disabled={report.isPending}>
+              {t('report.submit')}
+            </button>
+          </form>
+        </details>
+      )}
+    </>
+  );
+}
+
 function ChosenTrip({ trip }: { trip: TripDetail }) {
   const { t } = useTranslation();
   const format = useFormat();

@@ -31,7 +31,9 @@ const DENIAL_MESSAGE = {
 } as const;
 
 export function assertAllowed(decision: Decision): void {
-  if (!decision.allowed) throw new HttpError(DENIAL_STATUS[decision.reason], DENIAL_MESSAGE[decision.reason]);
+  if (!decision.allowed) {
+    throw new HttpError(DENIAL_STATUS[decision.reason], DENIAL_MESSAGE[decision.reason], decision.code);
+  }
 }
 
 export function actorRef(actor: RequestActor) {

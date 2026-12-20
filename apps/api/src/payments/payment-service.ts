@@ -1,21 +1,13 @@
-import { allSharesPaid, paymentStatusMachine, type TripStatus } from '@urlaub/domain';
+import { allSharesPaid, paymentStatusMachine } from '@urlaub/domain';
 import type { FastifyBaseLogger } from 'fastify';
 import { appendAudit } from '../audit/audit-log.ts';
 import type { Db } from '../db.ts';
 import { Prisma } from '../generated/prisma/client.ts';
-import {
-  ProcessConflictError,
-  ProcessStepNotActiveError,
-  type ProcessRunner,
-} from '../process/process-runner.ts';
-import { applyMilestones } from '../trips/milestones.ts';
+import { endPaymentPhase } from '../cases/resolution.ts';
+import { ProcessConflictError, type ProcessRunner } from '../process/process-runner.ts';
 import type { PaymentWebhook } from './payment-provider.ts';
 
-/** Nachricht im Teilprozess „Zahlung abwickeln“ (03-prozessmodell.bpmn) */
-export const ALL_PAID_MESSAGE = 'Message_AlleAnteileBezahlt';
-
 const PAYMENT_PROVIDER = { accountId: null, displayName: 'Zahlungsdienst' };
-const PLATFORM = { accountId: null, displayName: 'Plattform' };
 
 export type WebhookOutcome = 'applied' | 'duplicate' | 'ignored';
 
@@ -84,40 +76,18 @@ export class PaymentService {
     return outcome;
   }
 
-  /**
-   * Läuft nach jedem bezahlten Anteil (nach dem Commit). Gleichzeitige Webhooks können beide hier ankommen – die
-   * Engine nimmt die Nachricht nur einmal an, der zweite Versuch endet ohne Wirkung.
-   */
+  /** Läuft nach jedem bezahlten Anteil (nach dem Commit): Sind alle bezahlt, endet die Zahlungsphase. */
   async completeIfAllPaid(tripId: string, log?: FastifyBaseLogger): Promise<boolean> {
     const payments = await this.#db.payment.findMany({ where: { tripId }, select: { status: true } });
     if (!allSharesPaid(payments.map((p) => p.status))) return false;
-    try {
-      await this.#runner.trigger(
-        tripId,
-        { kind: 'message', messageId: ALL_PAID_MESSAGE },
-        {
-          inTransaction: async (tx, snapshot) => {
-            const trip = await tx.trip.findUniqueOrThrow({ where: { id: tripId }, select: { status: true } });
-            await appendAudit(tx, {
-              tripId,
-              actor: PLATFORM,
-              actorRole: 'PLATFORM',
-              action: 'payments.allPaid',
-              entityType: 'Trip',
-              entityId: tripId,
-            });
-            await applyMilestones(tx, tripId, trip.status as TripStatus, snapshot.passed);
-          },
-        },
-      );
-      return true;
-    } catch (error) {
-      if (error instanceof ProcessStepNotActiveError || error instanceof ProcessConflictError) {
-        log?.info({ tripId }, 'Nachricht „Alle Anteile bezahlt“ bereits zugestellt');
-        return false;
-      }
-      throw error;
-    }
+    return endPaymentPhase({
+      db: this.#db,
+      runner: this.#runner,
+      tripId,
+      reason: 'allPaid',
+      clock: this.#clock,
+      log,
+    });
   }
 }
 

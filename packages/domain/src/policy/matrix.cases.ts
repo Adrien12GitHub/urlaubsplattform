@@ -190,6 +190,18 @@ export const MATRIX_CASES: MatrixCase[] = [
     { role, action: 'payment.pay', situation: 'paymentOpen', expected: 'FORBIDDEN' } as MatrixCase,
   ]),
 
+  // Problem melden (Szenario „Zahlungsfehler“): ab der Buchung, nur Kund:innen der Reise
+  { role: 'TRAVELER', action: 'case.report', situation: 'paymentDeclined', expected: 'ALLOW' },
+  { role: 'ORGANIZER', action: 'case.report', situation: 'booked', expected: 'ALLOW' },
+  { role: 'TRAVELER', action: 'case.report', situation: 'planFixed', expected: 'INVALID_STATE' },
+  { role: 'OUTSIDER', action: 'case.report', situation: 'paymentOpen', expected: 'NOT_FOUND' },
+  ...[...STAFF, 'PLATFORM_AGENT' as const].map((role): MatrixCase => ({
+    role,
+    action: 'case.report',
+    situation: 'paymentOpen',
+    expected: 'FORBIDDEN',
+  })),
+
   // Backoffice und Agent ändern Reise, Teilnahme und Abstimmung nicht; Angebote wählen nur Kund:innen
   ...[...STAFF, 'PLATFORM_AGENT' as const].flatMap((role) =>
     (['offer.choose', 'budget.raise'] as const).map((action): MatrixCase => ({

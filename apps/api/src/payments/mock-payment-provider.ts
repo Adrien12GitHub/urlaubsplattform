@@ -22,6 +22,7 @@ export interface MockLinkView {
   language: string;
   open: boolean;
   returnUrl: string;
+  methods: PaymentMethod[];
 }
 
 export interface MockPaymentResult {
@@ -64,7 +65,15 @@ export class MockPaymentProvider implements PaymentProvider {
       language: link.language,
       open: link.status === 'OPEN',
       returnUrl: link.returnUrl,
+      methods: link.methods,
     };
+  }
+
+  async cancelLink(linkId: string): Promise<void> {
+    await this.#db.mockPaymentLink.updateMany({
+      where: { id: linkId, status: 'OPEN' },
+      data: { status: 'COMPLETED' },
+    });
   }
 
   async pay(
@@ -73,6 +82,8 @@ export class MockPaymentProvider implements PaymentProvider {
     testCard: TestCard = 'success',
   ): Promise<MockPaymentResult> {
     const link = await this.#find(linkId);
+    if (!link.methods.includes(method))
+      throw new HttpError(409, 'Diese Zahlart ist hier nicht möglich', 'methodNotAllowed');
     const { count } = await this.#db.mockPaymentLink.updateMany({
       where: { id: linkId, status: 'OPEN' },
       data: { status: 'COMPLETED' },

@@ -12,6 +12,8 @@ export interface PaymentLinkRequest {
   returnUrl: string;
   /** Testmerkmal der Simulation: Kartenzahlungen dieser Person werden abgelehnt */
   declineCard: boolean;
+  /** Erlaubte Zahlarten; ohne Angabe alle (A1). „Andere Zahlart“ schließt die Karte aus. */
+  methods?: PaymentMethod[];
 }
 
 export interface PaymentLink {
@@ -22,6 +24,8 @@ export interface PaymentLink {
 /** Zahlungsdienstleister: erzeugt Zahlungslinks, das Ergebnis kommt später per Webhook. */
 export interface PaymentProvider {
   createLink(request: PaymentLinkRequest): Promise<PaymentLink>;
+  /** Alten Link entwerten, wenn ein neuer ihn ersetzt – sonst könnte doppelt bezahlt werden. */
+  cancelLink(linkId: string): Promise<void>;
 }
 
 /** Inhalt eines Webhooks des Zahlungsdienstes. Kartendaten enthält er nie – nur Ergebnis und Zahlart. */

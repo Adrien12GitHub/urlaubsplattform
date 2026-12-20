@@ -45,14 +45,16 @@ export type TripAction =
   | 'payment.readOwn'
   | 'payment.pay'
   | 'payments.readOverview'
-  | 'payments.readDetails';
+  | 'payments.readDetails'
+  | 'case.report';
 
 /**
  * NOT_FOUND → 404 (fremde Reise; verrät keine Existenz, Fußnote ²) · FORBIDDEN → 403 (Rolle fehlt) ·
  * INVALID_STATE → 409 (Rolle passt, aber nicht in diesem Status/Zeitpunkt)
  */
 export type Denial = 'NOT_FOUND' | 'FORBIDDEN' | 'INVALID_STATE';
-export type Decision = { allowed: true } | { allowed: false; reason: Denial };
+/** `code`: optionaler fachlicher Grund für die Oberfläche (Übersetzung unter errors.) */
+export type Decision = { allowed: true } | { allowed: false; reason: Denial; code?: string };
 
 export interface ActionContext {
   now: Date;
@@ -155,5 +157,8 @@ export function decideTrip(
       return isOrganizer ? ALLOW : deny('FORBIDDEN');
     case 'payments.readDetails':
       return deny('FORBIDDEN');
+    case 'case.report':
+      // „Problem melden“ ab der Buchung bis zur Abreise; den Fall legt die Plattform an (Kund:innen: Fall –).
+      return when(trip.offerChosen && (trip.status === 'PLAN_FIXED' || trip.status === 'BOOKED'));
   }
 }

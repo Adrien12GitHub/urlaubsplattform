@@ -426,7 +426,8 @@ button {
 }
 
 .field input,
-.field select {
+.field select,
+.field textarea {
   font: inherit;
   min-height: 2.75rem;
   padding: 0.5rem 0.75rem;
@@ -672,4 +673,116 @@ legend {
 
 .pay-page form p {
   margin: 0;
+}
+
+/* Backoffice (Masken 4 und 5) – Desktop ab 1280 px, schmal weiterhin bedienbar */
+main:has(.page.wide) {
+  max-width: 80rem;
+}
+
+.backoffice-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: #fff;
+}
+
+.backoffice-nav a {
+  color: var(--navy);
+  font-weight: 600;
+  padding: 0.5rem 0;
+}
+
+.backoffice-nav a.active {
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 0.4rem;
+}
+
+.backoffice-nav .muted {
+  margin-left: auto;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-block: 1rem;
+}
+
+.filters label {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+.filters input,
+.filters select {
+  font: inherit;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--muted);
+  border-radius: 0.5rem;
+  background: #fff;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+}
+
+.data-table th,
+.data-table td {
+  text-align: left;
+  padding: 0.6rem 0.75rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.data-table th {
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.case-status {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.case-open {
+  color: var(--error);
+}
+
+.case-resolved {
+  color: #1b5e20;
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block: 0.5rem;
+}
+
+.action-bar {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.problem-text {
+  white-space: pre-wrap;
+}
+
+.notes li {
+  white-space: pre-wrap;
+}
+
+.table-scroll {
+  overflow-x: auto;
 }

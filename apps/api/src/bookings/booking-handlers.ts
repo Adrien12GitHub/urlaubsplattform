@@ -1,5 +1,6 @@
 import { bookingStatusMachine, type ServiceKind } from '@urlaub/domain';
 import { appendAudit } from '../audit/audit-log.ts';
+import { openCase } from '../cases/case-records.ts';
 import type { Db } from '../db.ts';
 import type { OutboxHandler, OutboxJob } from '../outbox/outbox.ts';
 import type { PartnerGateway } from '../partners/partner-gateway.ts';
@@ -81,6 +82,14 @@ export function createBookingHandlers(options: {
           details: { kind, partner: partner.name },
           idempotencyKey: job.idempotencyKey,
         });
+        // Partner lehnt ab: Das Buchungsmanagement muss klären (A12) – ohne die Zahlung anzuhalten.
+        if (result.outcome === 'rejected') {
+          await openCase(tx, {
+            tripId: trip.id,
+            source: 'BOOKING_FAILED',
+            problem: `${partner.name} hat die Reservierung abgelehnt: ${result.reason}`,
+          });
+        }
       });
     };
 

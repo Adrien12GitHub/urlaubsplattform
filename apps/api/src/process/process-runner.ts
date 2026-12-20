@@ -168,7 +168,7 @@ export class ProcessRunner {
    * Fortsetzen sofort. Läuft periodisch und nach jedem Aufwachen des Servers.
    * @returns Schlüssel der fortgesetzten Instanzen
    */
-  async resumeDueTimers(now = new Date()): Promise<string[]> {
+  async resumeDueTimers(now = new Date(), inTransaction?: InTransaction): Promise<string[]> {
     const due = await this.#db.processInstance.findMany({
       where: { completed: false, timerDueAt: { lte: now } },
       select: { businessKey: true },
@@ -176,7 +176,12 @@ export class ProcessRunner {
     const resumed: string[] = [];
     for (const { businessKey } of due) {
       try {
-        await this.#withInstance(businessKey, {}, () => undefined);
+        // Beim Timer zählt gerade das, was beim Fortsetzen passiert (Grenzereignis gefeuert).
+        await this.#withInstance(
+          businessKey,
+          { ...(inTransaction && { inTransaction }), keepResumed: true },
+          () => undefined,
+        );
         resumed.push(businessKey);
       } catch (error) {
         // Gleichzeitig geändert: Der nächste Lauf versucht es erneut.
@@ -188,7 +193,7 @@ export class ProcessRunner {
 
   async #withInstance(
     businessKey: string,
-    options: TriggerOptions,
+    options: TriggerOptions & { keepResumed?: boolean },
     act: (run: Run) => void,
   ): Promise<ProcessSnapshot> {
     const instance = await this.#db.processInstance.findUnique({ where: { businessKey } });
@@ -201,7 +206,7 @@ export class ProcessRunner {
     try {
       run.engine.recover(instance.engineState as BpmnEngineExecutionState);
       await run.engine.resume();
-      run.passed.length = 0; // nur, was dieser Aufruf bewirkt
+      if (!options.keepResumed) run.passed.length = 0; // nur, was dieser Aufruf bewirkt
       act(run);
       const captured = await this.#capture(run);
       const version = instance.version + 1;

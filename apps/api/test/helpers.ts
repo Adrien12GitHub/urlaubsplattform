@@ -6,6 +6,7 @@ import { MemoryMailer } from '../src/notifications/mailer.ts';
 import { createOutboxHandlers } from '../src/outbox/handlers.ts';
 import { OutboxWorker } from '../src/outbox/outbox.ts';
 import { MockPaymentProvider } from '../src/payments/mock-payment-provider.ts';
+import { openCaseOnFinalFailure } from '../src/cases/case-records.ts';
 import type { MockPartnerGateway, PartnerGateway } from '../src/partners/partner-gateway.ts';
 import { createProcessRunner } from '../src/process/create-runner.ts';
 import type { ProcessRunner } from '../src/process/process-runner.ts';
@@ -41,6 +42,7 @@ export async function testApp(db: Db, options: TestAppOptions = {}): Promise<Fas
     webDistDir: options.webDistDir,
     paymentProvider: options.paymentProvider ?? testPaymentProvider(db),
     webhookSecret: TEST_WEBHOOK_SECRET,
+    publicUrl: TEST_PUBLIC_URL,
     ...(options.partners && { partners: options.partners }),
     ...(options.clock && { clock: options.clock }),
   });
@@ -77,5 +79,10 @@ export function testOutboxWorker(
     mailer: options.mailer ?? new MemoryMailer(),
     publicUrl: TEST_PUBLIC_URL,
   });
-  return new OutboxWorker({ db, handlers, ...(options.clock && { clock: options.clock }) });
+  return new OutboxWorker({
+    db,
+    handlers,
+    onFinalFailure: openCaseOnFinalFailure,
+    ...(options.clock && { clock: options.clock }),
+  });
 }

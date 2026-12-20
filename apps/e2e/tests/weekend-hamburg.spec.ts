@@ -18,7 +18,7 @@ async function signOut(page: Page, label: 'Abmelden' | 'Sign out') {
   await expect(page).toHaveURL(/\/login$/);
 }
 
-test('Lena legt eine Reise an, die Gruppe stimmt ab, Lena bucht und zahlt, Sofías Karte wird abgelehnt', async ({
+test('Lena legt eine Reise an, die Gruppe stimmt ab, Lena bucht und zahlt, Sofía meldet ihre abgelehnte Karte, Mara klärt', async ({
   page,
 }, testInfo) => {
   const title = `Hamburg ${testInfo.project.name} ${Date.now()}`;
@@ -130,6 +130,50 @@ test('Lena legt eine Reise an, die Gruppe stimmt ab, Lena bucht und zahlt, Sofí
   await page.getByRole('link', { name: new RegExp(title) }).click();
   await expect(page.getByText('Sofía Martínez: ✗ Abgelehnt')).toBeVisible();
   await expect(page.getByText('Lena Hoffmann (du): ✓ Bezahlt')).toBeVisible();
+  await signOut(page, 'Abmelden');
+
+  // 9 · Sofía meldet das Problem – danach sieht sie nur „We're on it“
+  await signIn(page, 'Sofía Martínez');
+  await page.getByRole('link', { name: new RegExp(title) }).click();
+  await page.getByText('Report a problem', { exact: true }).click();
+  await page.getByRole('button', { name: 'Report problem' }).click();
+  await expect(page.getByLabel('What is wrong?')).toHaveAccessibleDescription(/describe the problem/);
+  await page.getByLabel('What is wrong?').fill('My card was declined. Can I pay another way?');
+  await page.getByRole('button', { name: 'Report problem' }).click();
+  await expect(page.getByRole('heading', { name: "We're on it" })).toBeVisible();
+  await expect(page.getByRole('heading', { name: "We're sorting out a problem" })).toBeVisible();
+  await signOut(page, 'Sign out');
+
+  // 10 · Mara (Maske 4): findet den Fall, notiert intern und schickt einen Link ohne Karte (EN)
+  const note = 'Kundin per Mail angeschrieben, PayPal-Link geschickt';
+  await signIn(page, 'Mara Klein');
+  await page.getByLabel('Suche').fill(title);
+  await page
+    .getByRole('row', { name: new RegExp(title) })
+    .getByRole('link')
+    .click();
+  await expect(page.getByText('Sofía Martínez: Abgelehnt (Karte)')).toBeVisible();
+  await expect(page.getByText('Bevorzugte Sprache: Englisch')).toBeVisible();
+  await page.getByLabel('Neue interne Notiz').fill(note);
+  await page.getByRole('button', { name: 'Notiz speichern' }).click();
+  await expect(page.getByText(note)).toBeVisible();
+  await page.getByRole('button', { name: 'Andere Zahlart' }).click();
+  await expect(page.getByText('Neuer Zahlungslink ist unterwegs.')).toBeVisible();
+  await signOut(page, 'Abmelden');
+
+  // 11 · Sofía zahlt per PayPal – die Karte wird gar nicht mehr angeboten; Aufgabe 10 erledigt → Reise gebucht
+  await signIn(page, 'Sofía Martínez');
+  await page.getByRole('link', { name: new RegExp(title) }).click();
+  await expect(page.getByText(note)).toHaveCount(0);
+  await page.getByRole('link', { name: /Pay now/ }).click({ timeout: 15_000 });
+  await expect(page.getByRole('radio', { name: 'Card' })).toHaveCount(0);
+  await page.getByRole('radio', { name: 'PayPal' }).check();
+  await page.getByRole('button', { name: /^Pay / }).click();
+  await expect(page.getByRole('heading', { name: 'Payment successful' })).toBeVisible();
+  await page.getByRole('link', { name: 'Back to the trip' }).click();
+  await expect(page.locator('[aria-current="step"]')).toContainText('Trip booked', { timeout: 15_000 });
+  await expect(page.getByText('The problem you reported has been resolved.')).toBeVisible();
+  await expect(page.getByText(note)).toHaveCount(0);
 });
 
 test('Seed „Weekend Hamburg“: Paul sieht die laufende Abstimmung', async ({ page }) => {

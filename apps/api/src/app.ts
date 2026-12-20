@@ -16,6 +16,8 @@ import type { MockPaymentProvider } from './payments/mock-payment-provider.ts';
 import { mockPaymentRoutes } from './payments/mock-payment-routes.ts';
 import { paymentRoutes } from './payments/payment-routes.ts';
 import { PaymentService } from './payments/payment-service.ts';
+import { caseRoutes } from './cases/case-routes.ts';
+import { CaseService } from './cases/case-service.ts';
 
 export interface AppOptions {
   db: Db;
@@ -31,6 +33,8 @@ export interface AppOptions {
   paymentProvider: MockPaymentProvider;
   /** Geteiltes Geheimnis für den Zahlungs-Webhook */
   webhookSecret: string;
+  /** Öffentliche Adresse der Oberfläche (Zahlungslinks) */
+  publicUrl: string;
   /** Für Tests: feste Uhrzeit */
   clock?: () => Date;
 }
@@ -73,6 +77,14 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     ...(options.clock && { clock: options.clock }),
   });
   await app.register(paymentRoutes, { payments, webhookSecret: options.webhookSecret });
+  const cases = new CaseService({
+    db: options.db,
+    runner: options.processRunner,
+    provider: options.paymentProvider,
+    publicUrl: options.publicUrl,
+    ...(options.clock && { clock: options.clock }),
+  });
+  await app.register(caseRoutes, { db: options.db, cases });
   await app.register(mockPaymentRoutes, {
     provider: options.paymentProvider,
     webhookSecret: options.webhookSecret,

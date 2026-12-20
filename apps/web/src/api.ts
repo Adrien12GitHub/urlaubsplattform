@@ -93,7 +93,8 @@ export type TripCommand =
   | 'offers.read'
   | 'offer.choose'
   | 'budget.raise'
-  | 'payment.pay';
+  | 'payment.pay'
+  | 'case.report';
 
 export interface TripDetail extends Omit<TripSummary, 'myRole'> {
   myRole: ParticipationRole | null;
@@ -112,6 +113,8 @@ export interface TripDetail extends Omit<TripSummary, 'myRole'> {
   myPayment: OwnPayment | null;
   /** wer hat bezahlt – nur Organisation und Backoffice */
   payments: PaymentOverviewEntry[] | null;
+  /** eigene Problemmeldung – nur, ob sich jemand kümmert */
+  myReport: { status: 'OPEN' | 'RESOLVED'; reportedAt: string } | null;
   can: Record<TripCommand, boolean>;
   history: { at: string; actorName: string; action: string; details: Record<string, unknown> | null }[];
 }
@@ -167,6 +170,7 @@ export interface PaymentLinkView {
   language: Language;
   open: boolean;
   returnUrl: string;
+  methods: PaymentMethod[];
 }
 
 export type TestCard = 'success' | 'decline';
@@ -174,6 +178,64 @@ export type TestCard = 'success' | 'decline';
 export interface OfferList {
   offers: Offer[];
   suggestedBudgetCents: number | null;
+}
+
+export type CaseStatus = 'OPEN' | 'RETRYING' | 'WAITING_FOR_PARTNER' | 'RESOLVED';
+export type CaseSource = 'CUSTOMER_REPORT' | 'PAYMENT_DEADLINE' | 'BOOKING_FAILED' | 'PARTNER_UNREACHABLE';
+export type ApprovalStatus = 'REQUESTED' | 'GRANTED' | 'REJECTED';
+
+/** Zeile in Maske 4 „Offene Fälle“ */
+export interface CaseRow {
+  id: string;
+  number: number;
+  status: CaseStatus;
+  source: CaseSource;
+  problem: string;
+  createdAt: string;
+  trip: {
+    id: string;
+    number: number;
+    title: string;
+    destination: string;
+    departureDate: string | null;
+    participantCount: number;
+  };
+  payments: { paid: number; declined: number; total: number };
+}
+
+export interface ApprovalView {
+  id: string;
+  caseId: string;
+  caseNumber: number;
+  trip: { id: string; number: number; title: string; destination: string };
+  reason: string;
+  status: ApprovalStatus;
+  requestedByName: string;
+  requestedAt: string;
+  decidedByName: string | null;
+  decidedAt: string | null;
+  payments: { paid: number; total: number };
+  decision: { allowed: true } | { allowed: false; code: string };
+}
+
+/** Fallansicht (nur Backoffice) – mit internen Notizen */
+export interface CaseDetail extends CaseRow {
+  reportedBy: { name: string; language: Language } | null;
+  currentStep: CurrentStep | null;
+  awaitingResolution: boolean;
+  paymentList: {
+    id: string;
+    name: string;
+    language: Language;
+    status: PaymentStatus;
+    method: PaymentMethod | null;
+    amountCents: number;
+  }[];
+  bookings: { kind: ServiceKind; status: BookingStatus; partnerName: string; reservedUntil: string | null }[];
+  notes: { authorName: string; text: string; at: string }[];
+  approvals: ApprovalView[];
+  history: { at: string; actorName: string; action: string; details: Record<string, unknown> | null }[];
+  can: Record<'note' | 'resolve' | 'resendLink' | 'requestApproval', boolean>;
 }
 
 const trip = (id: string) => `/api/trips/${encodeURIComponent(id)}`;
@@ -212,4 +274,22 @@ export const api = {
   chooseOffer: (id: string, offerId: string) => send('POST', `${trip(id)}/offers/${offerId}/choose`),
   raiseBudget: (id: string, budgetPerPersonCents: number) =>
     send('POST', `${trip(id)}/budget`, { budgetPerPersonCents }),
+  reportProblem: (id: string, problem: string) => send('POST', `${trip(id)}/problems`, { problem }),
+
+  cases: (filter: { query: string; status: 'open' | 'all' }) =>
+    request<{ cases: CaseRow[] }>(`/api/cases?${new URLSearchParams(filter).toString()}`).then(
+      (r) => r.cases,
+    ),
+  supportCase: (caseId: string) =>
+    request<{ case: CaseDetail }>(`/api/cases/${encodeURIComponent(caseId)}`).then((r) => r.case),
+  addNote: (caseId: string, text: string) => send('POST', `/api/cases/${caseId}/notes`, { text }),
+  resolveCase: (caseId: string) => send('POST', `/api/cases/${caseId}/resolve`),
+  resendLink: (caseId: string, paymentId: string, withoutCard: boolean) =>
+    send('POST', `/api/cases/${caseId}/payments/${paymentId}/resend`, { withoutCard }),
+  requestApproval: (caseId: string, reason: string) =>
+    send('POST', `/api/cases/${caseId}/approvals`, { reason }),
+  approvals: (status: 'open' | 'all') =>
+    request<{ approvals: ApprovalView[] }>(`/api/approvals?status=${status}`).then((r) => r.approvals),
+  decideApproval: (approvalId: string, decision: 'GRANTED' | 'REJECTED') =>
+    send('POST', `/api/approvals/${approvalId}/decision`, { decision }),
 };

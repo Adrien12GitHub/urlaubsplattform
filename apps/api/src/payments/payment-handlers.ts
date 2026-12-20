@@ -4,9 +4,8 @@ import type { Db } from '../db.ts';
 import type { Mailer } from '../notifications/mailer.ts';
 import { paymentLinkMail } from '../notifications/templates.ts';
 import type { OutboxHandler, OutboxJob } from '../outbox/outbox.ts';
+import { enqueueLinkMail, PAYMENT_LINK_MAIL, requestLink } from './payment-links.ts';
 import type { PaymentProvider } from './payment-provider.ts';
-
-export const PAYMENT_LINK_MAIL = 'email.paymentLink';
 
 const PLATFORM = { accountId: null, displayName: 'Plattform' };
 
@@ -55,31 +54,17 @@ export function createPaymentHandlers(options: {
 
     const withoutLink = await db.payment.findMany({
       where: { tripId: trip.id, providerLinkId: null },
-      include: { traveler: true },
+      include: { traveler: true, trip: true },
     });
     for (const payment of withoutLink) {
-      const link = await provider.createLink({
-        reference: payment.id,
-        amountCents: payment.amountCents,
-        description: `Reise ${trip.number} · ${trip.destination}`,
-        language: payment.traveler.language,
-        returnUrl: `${publicUrl}/trips/${trip.id}?payment=submitted`,
-        declineCard: payment.traveler.declinesCards,
-      });
+      const link = await requestLink(provider, publicUrl, payment);
       await db.$transaction(async (tx) => {
         const { count } = await tx.payment.updateMany({
           where: { id: payment.id, providerLinkId: null },
           data: { providerLinkId: link.linkId, linkUrl: link.url },
         });
         if (count === 0) return;
-        await tx.outboxMessage.create({
-          data: {
-            tripId: trip.id,
-            type: PAYMENT_LINK_MAIL,
-            payload: { paymentId: payment.id },
-            idempotencyKey: `${PAYMENT_LINK_MAIL}:${payment.id}:${link.linkId}`,
-          },
-        });
+        await enqueueLinkMail(tx, trip.id, payment.id, link.linkId);
       });
     }
 

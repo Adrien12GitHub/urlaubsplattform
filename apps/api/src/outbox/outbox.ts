@@ -28,6 +28,9 @@ export interface OutboxJob {
   attempts: number;
 }
 
+/** Fachliche Folge eines endgültig gescheiterten Auftrags (z. B. Fall anlegen), in derselben Transaktion */
+export type FinalFailureHandler = (tx: Prisma.TransactionClient, job: OutboxJob) => Promise<void>;
+
 /** Führt einen Auftrag aus. Wirft er, wird später wiederholt; fachliche Absagen sind kein Fehler. */
 export type OutboxHandler = (job: OutboxJob) => Promise<void>;
 
@@ -51,11 +54,18 @@ export class OutboxWorker {
   readonly #db: Db;
   readonly #handlers: Readonly<Record<string, OutboxHandler>>;
   readonly #clock: () => Date;
+  readonly #onFinalFailure: FinalFailureHandler | undefined;
 
-  constructor(options: { db: Db; handlers: Record<string, OutboxHandler>; clock?: () => Date }) {
+  constructor(options: {
+    db: Db;
+    handlers: Record<string, OutboxHandler>;
+    clock?: () => Date;
+    onFinalFailure?: FinalFailureHandler;
+  }) {
     this.#db = options.db;
     this.#handlers = options.handlers;
     this.#clock = options.clock ?? (() => new Date());
+    this.#onFinalFailure = options.onFinalFailure;
   }
 
   /** Bearbeitet alle fälligen Aufträge; liefert die Anzahl der Versuche. */
@@ -120,6 +130,7 @@ export class OutboxWorker {
         entityId: message.id,
         details: { type: message.type, attempts },
       });
+      await this.#onFinalFailure?.(tx, message);
     });
   }
 }

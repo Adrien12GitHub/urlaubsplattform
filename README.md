@@ -44,6 +44,12 @@ Auch der **Zahlungsdienst** ist simuliert: Nach der Angebotswahl bekommt jede Pe
 Das Ergebnis kommt als signierter Webhook zurück. `MOCK_PAYMENT_FAULTS=webhook:duplicate` schickt ihn doppelt,
 `webhook:delay=10` zehn Sekunden später (die App zeigt dann „Zahlung wird geprüft“).
 
+**Supportfälle (Aufgabe 10):** „Problem melden“ (Kundenansicht) oder die abgelaufene 48-Stunden-Frist unterbricht
+„Zahlung abwickeln“. Im Backoffice sehen Mara und Tobias unter **Offene Fälle** (Maske 4) Zahlungsstand, Buchungen,
+Sprache, interne Notizen und Verlauf und können einen neuen Zahlungslink senden (auch „Andere Zahlart“ ohne Karte)
+oder eine Freigabe beantragen. Katrin entscheidet unter **Freigaben** (Maske 5) – nie über den eigenen Antrag.
+Sind alle Anteile bezahlt oder ist die Freigabe erteilt, ist die Reise gebucht und der Fall erledigt.
+
 ## Prüfen
 
 ```powershell

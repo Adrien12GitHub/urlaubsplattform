@@ -25,8 +25,11 @@ export function PayPage() {
     queryFn: () => api.paymentLink(linkId),
     retry: false,
   });
-  const [method, setMethod] = useState<PaymentMethod>('CARD');
+  const [chosen, setMethod] = useState<PaymentMethod>('CARD');
   const [testCard, setTestCard] = useState<TestCard>('success');
+  // „Andere Zahlart“: Der Link erlaubt dann keine Karte – angeboten wird nur, was der Link zulässt.
+  const allowed = PAYMENT_METHODS.filter((value) => link.data?.methods.includes(value) ?? true);
+  const method = allowed.includes(chosen) ? chosen : (allowed[0] ?? chosen);
   const pay = useMutation({
     mutationFn: () => api.payLink(linkId, method, method === 'CARD' ? testCard : undefined),
   });
@@ -74,7 +77,7 @@ export function PayPage() {
           </p>
           <fieldset>
             <legend>{t('pay.method')}</legend>
-            {PAYMENT_METHODS.map((value) => (
+            {allowed.map((value) => (
               <label key={value} className="choice">
                 <input
                   type="radio"

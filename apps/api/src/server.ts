@@ -11,6 +11,8 @@ import { webhookSecretOrRandom } from './payments/webhook-signature.ts';
 import { MockPartnerGateway, parsePartnerFaults } from './partners/partner-gateway.ts';
 import { createProcessRunner } from './process/create-runner.ts';
 import { startTimerJob } from './process/timer-job.ts';
+import { openCaseOnFinalFailure } from './cases/case-records.ts';
+import { openCaseOnDeadline } from './cases/deadline.ts';
 
 const config = loadConfig();
 const db = createDb(config.DATABASE_URL);
@@ -34,9 +36,10 @@ const app = await buildApp({
   partners,
   paymentProvider,
   webhookSecret,
+  publicUrl: config.PUBLIC_URL,
 });
 
-const stopTimerJob = startTimerJob(processRunner, app.log);
+const stopTimerJob = startTimerJob(processRunner, app.log, undefined, openCaseOnDeadline);
 const stopOutboxWorker = startOutboxWorker(
   new OutboxWorker({
     db,
@@ -47,6 +50,7 @@ const stopOutboxWorker = startOutboxWorker(
       mailer: createMailer(config.SMTP_URL),
       publicUrl: config.PUBLIC_URL,
     }),
+    onFinalFailure: openCaseOnFinalFailure,
   }),
   app.log,
 );

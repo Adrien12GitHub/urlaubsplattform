@@ -5,7 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Routes } from 'react-router';
 import { api, ApiError } from './api.ts';
 import { setLanguage } from './i18n.ts';
-import { HomePage } from './pages/HomePage.tsx';
+import { ApprovalsPage } from './pages/ApprovalsPage.tsx';
+import { CasePage } from './pages/CasePage.tsx';
+import { CasesPage } from './pages/CasesPage.tsx';
+import { BackofficeNav, HomePage } from './pages/HomePage.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
 import { NewTripPage } from './pages/NewTripPage.tsx';
 import { OffersPage } from './pages/OffersPage.tsx';
@@ -49,6 +52,7 @@ export function App() {
           {me.data && <LogoutButton />}
         </span>
       </header>
+      {me.data?.globalRole && <BackofficeNav user={me.data} />}
       <main id="main" tabIndex={-1}>
         {me.isPending ? (
           <p role="status">{t('app.loading')}</p>
@@ -72,6 +76,9 @@ export function App() {
             {me.data && me.data.globalRole !== null && (
               <>
                 <Route path="/" element={<HomePage user={me.data} />} />
+                <Route path="/cases" element={<CasesPage />} />
+                <Route path="/cases/:caseId" element={<CasePage />} />
+                <Route path="/approvals" element={<ApprovalsPage />} />
                 <Route path="/trips/:tripId" element={<TripPage />} />
               </>
             )}
