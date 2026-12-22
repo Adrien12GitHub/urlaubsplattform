@@ -3,6 +3,9 @@
 Web-App zum Prozess **„Urlaubsreise über die Plattform planen und buchen“** – von „Wir fahren weg“ bis
 „Alle sitzen im Zug“. Studierendenprojekt im Fach Business Process Modelling, TH Augsburg.
 
+**Live ansehen:** https://urlaubsplattform.onrender.com – „Demo starten“ führt in rund vier Minuten durch den ganzen Fall.
+Nach einer Pause dauert der erste Aufruf etwa eine Minute. Bitte keine echten Daten eingeben.
+
 ## Lokal starten (Windows, PowerShell)
 
 Voraussetzungen: Node.js 24, pnpm (`npm install -g pnpm`), Docker Desktop mit WSL 2.
