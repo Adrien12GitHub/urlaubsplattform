@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "pnpm --parallel --filter @urlaub/api --filter @urlaub/web dev",
     "build": "pnpm --filter @urlaub/web build",
-    "build:live": "pnpm build && pnpm --filter @urlaub/api db:deploy && pnpm --filter @urlaub/api db:seed:initial",
+    "build:live": "pnpm build && pnpm --filter @urlaub/api db:generate && pnpm --filter @urlaub/api db:deploy && pnpm --filter @urlaub/api db:seed:initial",
     "start": "pnpm --filter @urlaub/api start",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",

@@ -10,6 +10,7 @@ services:
     # Erst veröffentlichen, wenn die Prüfungen auf GitHub grün sind
     autoDeployTrigger: checksPass
     # --prod=false: Vite und Prisma sind Entwicklungsabhängigkeiten, der Build braucht sie.
+    # build:live erzeugt den Prisma-Client selbst: Mit gefülltem Cache überspringt pnpm install das postinstall.
     # Migration im Build, weil der Schritt „preDeployCommand“ bei Render kostenpflichtig ist.
     buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm build:live
     # exec ohne pnpm davor: weniger Speicher, und das Signal zum Beenden kommt direkt beim Server an
