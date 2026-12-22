@@ -13,6 +13,7 @@ import { Link, useNavigate } from 'react-router';
 import { api, ApiError } from '../api.ts';
 import { errorsByPath, Field } from '../components/Field.tsx';
 import { fromLocalInput, toLocalInput } from '../format.ts';
+import { usePageTitle } from '../page.ts';
 
 interface Draft {
   title: string;
@@ -59,6 +60,7 @@ export function NewTripPage() {
   const [draft, setDraft] = useState(initialDraft);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
+  usePageTitle(t('newTrip.title'));
   const create = useMutation({
     mutationFn: api.createTrip,
     onSuccess: async ({ id }) => {

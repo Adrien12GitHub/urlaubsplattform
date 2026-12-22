@@ -81,7 +81,7 @@ model ProcessInstance {
   timerDueAt  DateTime? @map("timer_due_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
-  stepLog     ProcessStepLog[]
+  stepLog ProcessStepLog[]
 
   @@index([timerDueAt])
   @@map("process_instance")
@@ -104,28 +104,37 @@ model ProcessStepLog {
 
 /// Reise (Bewegungsdaten). Hinreise/Rückreise stehen erst fest, wenn die Abstimmung geschlossen ist.
 model Trip {
-  id                   String          @id @db.Uuid
+  id                     String          @id @db.Uuid
   /// Lesbare Nummer für Backoffice und Suche, beginnt bei 2041 (A16)
-  number               Int             @unique @default(autoincrement())
-  title                String
-  destination          String
-  departureDate        DateTime?       @map("departure_date") @db.Date
-  returnDate           DateTime?       @map("return_date") @db.Date
-  budgetPerPersonCents Int             @map("budget_per_person_cents")
-  voteEndsAt           DateTime        @map("vote_ends_at")
+  number                 Int             @unique @default(autoincrement())
+  title                  String
+  destination            String
+  departureDate          DateTime?       @map("departure_date") @db.Date
+  returnDate             DateTime?       @map("return_date") @db.Date
+  budgetPerPersonCents   Int             @map("budget_per_person_cents")
+  voteEndsAt             DateTime        @map("vote_ends_at")
   /// Ideen aus Aufgabe 4 „Mögliche Aktivitäten überlegen“ (A7)
-  activities           String[]
-  status               TripStatus      @default(PLANNING)
-  createdAt            DateTime        @default(now()) @map("created_at")
-  participations       Participation[]
-  proposals            DateProposal[]
-  auditEntries         AuditLogEntry[]
-  offers               Offer[]
-  bookings             Booking[]
-  outboxMessages       OutboxMessage[]
-  payments             Payment[]
-  cases                SupportCase[]
-  approvals            Approval[]
+  activities             String[]
+  status                 TripStatus      @default(PLANNING)
+  /// Treffpunkt (Aufgabe 8, Maske 3); Treffzeit = Ortszeit am Abreisetag, z. B. "13:50"
+  meetingPlace           String?         @map("meeting_place")
+  meetingTime            String?         @map("meeting_time")
+  meetingMessage         String?         @map("meeting_message")
+  /// Erinnerung so viele Minuten vor der Treffzeit; null = keine
+  meetingReminderMinutes Int?            @map("meeting_reminder_minutes")
+  meetingPointSentAt     DateTime?       @map("meeting_point_sent_at")
+  /// Zählt jede verschickte Fassung; „gelesen“ und E-Mails beziehen sich immer auf genau eine
+  meetingPointRevision   Int             @default(0) @map("meeting_point_revision")
+  createdAt              DateTime        @default(now()) @map("created_at")
+  participations         Participation[]
+  proposals              DateProposal[]
+  auditEntries           AuditLogEntry[]
+  offers                 Offer[]
+  bookings               Booking[]
+  outboxMessages         OutboxMessage[]
+  payments               Payment[]
+  cases                  SupportCase[]
+  approvals              Approval[]
 
   @@map("trip")
 }
@@ -477,4 +486,20 @@ model AgentSuggestion {
 
   @@unique([caseId, providerLinkId])
   @@map("agent_suggestion")
+}
+
+/// Gespeicherte Antworten schreibender Kommandos: Derselbe `Idempotency-Key` liefert sie erneut, ohne etwas zu ändern.
+model IdempotencyRecord {
+  accountId   String   @map("account_id") @db.Uuid
+  key         String
+  /// Hash über Methode, Adresse und Inhalt – ein Schlüssel gilt nur für genau eine Anfrage
+  fingerprint String
+  /// null, solange die erste Anfrage noch läuft
+  statusCode  Int?     @map("status_code")
+  body        String?
+  lockedAt    DateTime @default(now()) @map("locked_at")
+
+  @@id([accountId, key])
+  @@index([lockedAt])
+  @@map("idempotency_record")
 }

@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, type Persona } from '../api.ts';
+import { usePageTitle } from '../page.ts';
 
 export function LoginPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const personas = useQuery({ queryKey: ['personas'], queryFn: api.personas });
+  usePageTitle(t('login.title'));
   const login = useMutation({
     mutationFn: api.login,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['me'] }),
@@ -57,16 +59,9 @@ function PersonaGroup({ title, personas, onPick, busy }: PersonaGroupProps) {
       <ul className="persona-list">
         {personas.map((p) => {
           const role = p.globalRole ? t(`roles.${p.globalRole}`) : null;
-          const label = t('login.as', { name: p.displayName }) + (role ? ` (${role})` : '');
           return (
             <li key={p.login}>
-              <button
-                type="button"
-                className="persona"
-                aria-label={label}
-                disabled={busy}
-                onClick={() => onPick(p.login)}
-              >
+              <button type="button" className="persona" disabled={busy} onClick={() => onPick(p.login)}>
                 <span className="avatar" aria-hidden="true">
                   {initials(p.displayName)}
                 </span>

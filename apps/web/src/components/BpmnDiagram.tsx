@@ -84,7 +84,8 @@ export default function BpmnDiagram({ xml, activeSteps }: { xml: string; activeS
         </button>
       </div>
       {failed && <p role="alert">{t('app.error')}</p>}
-      <div ref={container} className="bpmn-canvas" role="img" aria-label={t('process.diagram')} />
+      {/* „group“ statt „img“: Darin sind bedienbare Elemente (Zeichenfläche, Logo-Link). */}
+      <div ref={container} className="bpmn-canvas" role="group" aria-label={t('process.diagram')} />
     </div>
   );
 }

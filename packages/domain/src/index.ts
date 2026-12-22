@@ -4,6 +4,7 @@ export * from './roles.ts';
 export * from './dates.ts';
 export * from './voting.ts';
 export * from './trip-form.ts';
+export * from './meeting-point.ts';
 export * from './policy/trip-policy.ts';
 export * from './process-steps.ts';
 export * from './offers.ts';

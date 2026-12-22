@@ -10,11 +10,13 @@ import { MockPaymentProvider, parsePaymentFaults } from './payments/mock-payment
 import { webhookSecretOrRandom } from './payments/webhook-signature.ts';
 import { MockPartnerGateway, parsePartnerFaults } from './partners/partner-gateway.ts';
 import { createProcessRunner } from './process/create-runner.ts';
-import { startTimerJob } from './process/timer-job.ts';
+import { startPeriodicJob, startTimerJob } from './process/timer-job.ts';
 import { BookingAgent, startBookingAgent } from './agent/booking-agent.ts';
 import { CaseService } from './cases/case-service.ts';
 import { openCaseOnFinalFailure } from './cases/case-records.ts';
 import { openCaseOnDeadline } from './cases/deadline.ts';
+import { deleteExpiredIdempotencyRecords } from './idempotency/idempotency.ts';
+import { closeDueDepartures } from './meeting-point/departure.ts';
 import { startChangeListener } from './realtime/change-listener.ts';
 import { RealtimeHub } from './realtime/realtime-hub.ts';
 
@@ -44,6 +46,7 @@ const app = await buildApp({
   webhookSecret,
   publicUrl: config.PUBLIC_URL,
   realtime,
+  demoMode: config.DEMO_MODE,
 });
 
 const stopChangeListener = await startChangeListener(
@@ -52,6 +55,20 @@ const stopChangeListener = await startChangeListener(
   app.log,
 );
 const stopTimerJob = startTimerJob(processRunner, app.log, undefined, openCaseOnDeadline);
+const stopDepartures = startPeriodicJob(
+  'Abfahrten',
+  async () => {
+    const closed = await closeDueDepartures({ db, runner: processRunner, now: new Date() });
+    if (closed.length > 0) app.log.info({ count: closed.length }, 'Reisen abgefahren');
+  },
+  app.log,
+);
+const stopCleanup = startPeriodicJob(
+  'Idempotenz-Einträge aufräumen',
+  async () => void (await deleteExpiredIdempotencyRecords(db, new Date())),
+  app.log,
+  60 * 60_000,
+);
 const stopOutboxWorker = startOutboxWorker(
   new OutboxWorker({
     db,
@@ -84,6 +101,8 @@ const stopAgent = startBookingAgent(
 const shutdown = async () => {
   stopAgent();
   stopTimerJob();
+  stopDepartures();
+  stopCleanup();
   stopOutboxWorker();
   await app.close();
   await stopChangeListener();

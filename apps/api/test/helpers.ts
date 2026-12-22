@@ -33,6 +33,7 @@ export interface TestAppOptions {
   partners?: PartnerGateway;
   paymentProvider?: MockPaymentProvider;
   realtime?: RealtimeHub;
+  demoMode?: boolean;
 }
 
 export async function testApp(db: Db, options: TestAppOptions = {}): Promise<FastifyInstance> {
@@ -47,6 +48,7 @@ export async function testApp(db: Db, options: TestAppOptions = {}): Promise<Fas
     paymentProvider: options.paymentProvider ?? testPaymentProvider(db),
     webhookSecret: TEST_WEBHOOK_SECRET,
     publicUrl: TEST_PUBLIC_URL,
+    demoMode: options.demoMode ?? false,
     ...(options.realtime && { realtime: options.realtime }),
     ...(options.partners && { partners: options.partners }),
     ...(options.clock && { clock: options.clock }),

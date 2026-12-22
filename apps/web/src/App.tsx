@@ -7,11 +7,13 @@ import { api, ApiError } from './api.ts';
 import { useFormat } from './format.ts';
 import { setLanguage } from './i18n.ts';
 import { useLiveUpdates } from './live.ts';
+import { useFocusOnNavigation } from './page.ts';
 import { ApprovalsPage } from './pages/ApprovalsPage.tsx';
 import { CasePage } from './pages/CasePage.tsx';
 import { CasesPage } from './pages/CasesPage.tsx';
 import { DashboardPage } from './pages/DashboardPage.tsx';
 import { BackofficeNav, HomePage } from './pages/HomePage.tsx';
+import { MeetingPointPage } from './pages/MeetingPointPage.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
 import { NewTripPage } from './pages/NewTripPage.tsx';
 import { OffersPage } from './pages/OffersPage.tsx';
@@ -40,6 +42,7 @@ export function App() {
   const me = useCurrentUser();
   const format = useFormat();
   const updatedAt = useLiveUpdates(Boolean(me.data));
+  useFocusOnNavigation();
 
   // Nach der Anmeldung gilt die Sprache der Person (Sofía: Englisch).
   useEffect(() => {
@@ -80,6 +83,7 @@ export function App() {
                 <Route path="/trips/:tripId" element={<TripPage />} />
                 <Route path="/trips/:tripId/vote" element={<VotePage />} />
                 <Route path="/trips/:tripId/offers" element={<OffersPage />} />
+                <Route path="/trips/:tripId/meeting-point" element={<MeetingPointPage />} />
               </>
             )}
             {me.data && me.data.globalRole !== null && (

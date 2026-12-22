@@ -21,6 +21,10 @@ export interface TripFacts {
   offerChosen: boolean;
   /** Status des eigenen Anteils; null = keine Zahlung (noch keine Links verschickt oder keine Teilnahme) */
   myPaymentStatus: PaymentStatus | null;
+  /** Abfahrt des gewählten Zuges; null, solange kein Angebot gewählt ist */
+  departsAt: Date | null;
+  /** Die Organisation hat den Treffpunkt verschickt (Aufgabe 8 erledigt) */
+  meetingPointSent: boolean;
 }
 
 export type TripAction =
@@ -46,7 +50,11 @@ export type TripAction =
   | 'payment.pay'
   | 'payments.readOverview'
   | 'payments.readDetails'
-  | 'case.report';
+  | 'case.report'
+  | 'meetingPoint.set'
+  | 'meetingPoint.confirm'
+  | 'meetingPoint.readReceipts'
+  | 'departure.simulate';
 
 /**
  * NOT_FOUND → 404 (fremde Reise; verrät keine Existenz, Fußnote ²) · FORBIDDEN → 403 (Rolle fehlt) ·
@@ -93,6 +101,7 @@ export function decideTrip(
       case 'bookings.readAmounts':
       case 'payments.readOverview':
       case 'payments.readDetails':
+      case 'meetingPoint.readReceipts':
         // Zahlung: R für Backoffice und Agent – inklusive Zahlart und Betrag, um Probleme zu klären
         return ALLOW;
       case 'proposals.read':
@@ -160,5 +169,18 @@ export function decideTrip(
     case 'case.report':
       // „Problem melden“ ab der Buchung bis zur Abreise; den Fall legt die Plattform an (Kund:innen: Fall –).
       return when(trip.offerChosen && (trip.status === 'PLAN_FIXED' || trip.status === 'BOOKED'));
+    case 'meetingPoint.set':
+      // Aufgabe 8, auch nachträglich ändern: nur Organisator/in, ab „Reise gebucht“ und vor der Abfahrt.
+      return isOrganizer
+        ? when(trip.status === 'BOOKED' && trip.departsAt !== null && context.now < trip.departsAt)
+        : deny('FORBIDDEN');
+    case 'meetingPoint.confirm':
+      // „Gelesen“ – jede Person nur für die eigene Teilnahme
+      return when(trip.status === 'BOOKED' && trip.meetingPointSent);
+    case 'meetingPoint.readReceipts':
+      return isOrganizer ? ALLOW : deny('FORBIDDEN');
+    case 'departure.simulate':
+      // Nur im Demo-Modus erreichbar (A10); auch dort ausschließlich die Organisatorin.
+      return isOrganizer ? when(trip.status === 'BOOKED' && trip.meetingPointSent) : deny('FORBIDDEN');
   }
 }

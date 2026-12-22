@@ -11,6 +11,7 @@ import {
 import type { RequestActor } from '../auth/actor.ts';
 import type { Db } from '../db.ts';
 import { HttpError } from '../http-error.ts';
+import { departsAt } from '../meeting-point/departure-time.ts';
 
 /** Was die Policy über eine Reise wissen muss – aus Sicht der handelnden Person. */
 export interface LoadedTrip {
@@ -21,6 +22,8 @@ export interface LoadedTrip {
   myParticipationId: string | null;
   offerChosen: boolean;
   myPaymentStatus: PaymentStatus | null;
+  departsAt: Date | null;
+  meetingPointSent: boolean;
 }
 
 const DENIAL_STATUS = { NOT_FOUND: 404, FORBIDDEN: 403, INVALID_STATE: 409 } as const;
@@ -47,6 +50,8 @@ export function toFacts(trip: LoadedTrip): TripFacts {
     myRole: trip.myRole,
     offerChosen: trip.offerChosen,
     myPaymentStatus: trip.myPaymentStatus,
+    departsAt: trip.departsAt,
+    meetingPointSent: trip.meetingPointSent,
   };
 }
 
@@ -77,10 +82,12 @@ export class TripAccess {
         id: true,
         status: true,
         voteEndsAt: true,
+        departureDate: true,
+        meetingPointSentAt: true,
         participations: actor.travelerId
           ? { where: { travelerId: actor.travelerId }, select: { id: true, role: true } }
           : { where: { id: { in: [] } }, select: { id: true, role: true } },
-        offers: { where: { chosenAt: { not: null } }, select: { id: true }, take: 1 },
+        offers: { where: { chosenAt: { not: null } }, select: { departureTime: true }, take: 1 },
         payments: actor.travelerId
           ? { where: { travelerId: actor.travelerId }, select: { status: true } }
           : { where: { id: { in: [] } }, select: { status: true } },
@@ -96,6 +103,8 @@ export class TripAccess {
       myParticipationId: mine?.id ?? null,
       offerChosen: trip.offers.length > 0,
       myPaymentStatus: trip.payments[0]?.status ?? null,
+      departsAt: departsAt(trip),
+      meetingPointSent: trip.meetingPointSentAt !== null,
     };
     assertAllowed(this.decide('trip.read', actor, loaded));
     return loaded;

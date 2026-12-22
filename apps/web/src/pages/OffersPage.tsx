@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api, ApiError, type Offer } from '../api.ts';
 import { useFormat } from '../format.ts';
+import { usePageTitle } from '../page.ts';
 import { useTrip } from './TripPage.tsx';
 
 /** Fehlercodes, nach denen die Liste neu geladen wird (Maske 2: „Liste aktualisiert“) */
@@ -20,6 +21,7 @@ export function OffersPage() {
     queryFn: () => api.offers(tripId),
     enabled: trip.data?.can['offers.read'] === true,
   });
+  usePageTitle(t('offers.title'));
 
   if (trip.isPending) return <p role="status">{t('app.loading')}</p>;
   if (trip.isError || !trip.data.can['offers.read']) {

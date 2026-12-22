@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { api, ApiError, type TripProcess } from '../api.ts';
 import { useFormat } from '../format.ts';
+import { usePageTitle } from '../page.ts';
 
 /** Der BPMN-Betrachter ist groß und nur hier nötig – er lädt erst mit dieser Ansicht. */
 const BpmnDiagram = lazy(() => import('../components/BpmnDiagram.tsx'));
@@ -14,6 +15,7 @@ export function ProcessPage() {
   const { t } = useTranslation();
   const process = useQuery({ queryKey: ['process', tripId], queryFn: () => api.tripProcess(tripId) });
   const model = useQuery({ queryKey: ['process-model'], queryFn: api.processModel, staleTime: Infinity });
+  usePageTitle(process.data && `${process.data.trip.title} #${process.data.trip.number}`);
 
   if (process.isPending) return <p role="status">{t('app.loading')}</p>;
   if (process.isError) {
@@ -67,7 +69,7 @@ function Stays({ stays }: { stays: TripProcess['stays'] }) {
   return (
     <>
       <h2 id="stays-title">{t('process.stays')}</h2>
-      <div className="table-scroll">
+      <div className="table-scroll" role="region" aria-labelledby="stays-title" tabIndex={0}>
         <table className="data-table" aria-labelledby="stays-title">
           <thead>
             <tr>
@@ -110,7 +112,7 @@ function History({ entries }: { entries: TripProcess['history'] }) {
   return (
     <>
       <h2 id="audit-title">{t('process.history')}</h2>
-      <div className="table-scroll">
+      <div className="table-scroll" role="region" aria-labelledby="audit-title" tabIndex={0}>
         <table className="data-table" aria-labelledby="audit-title">
           <thead>
             <tr>

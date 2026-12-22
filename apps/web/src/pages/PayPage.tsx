@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router';
 import { api, ApiError, type TestCard } from '../api.ts';
 import { useFormat } from '../format.ts';
+import { usePageTitle } from '../page.ts';
 
 /** Testkarten der Simulation – angezeigt werden nur die öffentlich bekannten Testnummern, eingegeben wird nichts. */
 const TEST_CARDS: Record<TestCard, string> = {
@@ -20,6 +21,7 @@ export function PayPage() {
   const { linkId = '' } = useParams();
   const { t } = useTranslation();
   const format = useFormat();
+  usePageTitle(t('pay.title'));
   const link = useQuery({
     queryKey: ['paymentLink', linkId],
     queryFn: () => api.paymentLink(linkId),

@@ -12,14 +12,12 @@
     "intro": "Demo sign-in: pick a persona. There is no registration and no password.",
     "customers": "Travel group",
     "backoffice": "Back office",
-    "as": "Sign in as {{name}}",
     "failed": "Sign-in failed."
   },
   "home": {
     "greeting": "Hi {{name}}!",
     "signedInAs": "Signed in as {{name}}",
     "role": "Role: {{role}}",
-    "nextSlice": "The back-office work views follow in a later slice.",
     "logout": "Sign out"
   },
   "roles": {
@@ -114,7 +112,8 @@
     "confirmDelete": "Really delete the trip? This cannot be undone.",
     "compareOffers": "Compare offers",
     "organizerComparing": "The organiser is comparing offers right now.",
-    "ourTrip": "Your trip"
+    "ourTrip": "Your trip",
+    "allAboard": "Everyone is on the train. Have a great trip!"
   },
   "history": {
     "trip": {
@@ -161,6 +160,10 @@
     },
     "payments": {
       "allPaid": "All shares have been paid."
+    },
+    "meetingPoint": {
+      "sent": "{{actor}} sent the meeting point: {{place}}, {{time}}",
+      "changed": "{{actor}} changed the meeting point: {{place}}, {{time}}"
     }
   },
   "vote": {
@@ -181,7 +184,7 @@
     "leading": "leading",
     "saveDates": "Save my dates",
     "saved": "Saved.",
-    "deleteProposal": "Delete my suggestion",
+    "deleteProposal": "Delete my suggestion {{range}}",
     "suggest": "Suggest a weekend",
     "suggestSubmit": "Suggest",
     "durationIntro": "The length follows from the date suggestions:",
@@ -249,7 +252,15 @@
     "methodNotAllowed": "This payment method is not available here.",
     "conflict": "This was just changed. Please reload the page.",
     "unknown": "That did not work.",
-    "suggestionOutdated": "This suggestion is out of date."
+    "suggestionOutdated": "This suggestion is out of date.",
+    "meetingPlaceLength": "Please use 2 to 120 characters.",
+    "meetingTimeInvalid": "Please enter a time, e.g. 13:50.",
+    "meetingTimeAfterDeparture": "You need to meet before the train leaves.",
+    "meetingTimePast": "This time has already passed.",
+    "meetingMessageTooLong": "500 characters max.",
+    "reminderInvalid": "Please choose a reminder.",
+    "meetingPointChanged": "The meeting point has just changed. Please read the new version.",
+    "requestInProgress": "We are already working on this. Please wait a moment."
   },
   "offers": {
     "title": "Compare offers",
@@ -287,7 +298,10 @@
       "CANCELLED": "Cancelled"
     },
     "until": "until {{date}}",
-    "requested": "Requested …"
+    "requested": "Requested …",
+    "trainTicket_one": "{{train}} · {{count}} seat · {{reference}}",
+    "trainTicket_other": "{{train}} · {{count}} seats · {{reference}}",
+    "reservation": "Reservation {{reference}}"
   },
   "payments": {
     "title": "Payment",
@@ -299,8 +313,42 @@
     "waitingForOthers": "You have paid. We are waiting for the others.",
     "whoPaid": "Who has paid ({{paid}} of {{total}})"
   },
+  "meetingPoint": {
+    "title": "Set the meeting point",
+    "heading": "Meeting point",
+    "notNow": "The organiser can set a meeting point once the trip is booked, up to the departure.",
+    "organizerSetting": "The organiser is setting the meeting point. You will get a message.",
+    "place": "Meeting point",
+    "placeHint": "Be specific, e.g. main entrance or platform",
+    "time": "Time",
+    "beforeDeparture_one": "{{count}} minute before departure",
+    "beforeDeparture_other": "{{count}} minutes before departure",
+    "message": "Message to the group (optional)",
+    "messageHint": "Sent exactly as you write it – it is not translated.",
+    "reminder": "Reminder",
+    "reminders": {
+      "none": "No reminder",
+      "30": "30 minutes before",
+      "60": "1 hour before",
+      "120": "2 hours before",
+      "1440": "1 day before"
+    },
+    "sendHint_one": "Goes to {{count}} person, in their own language.",
+    "sendHint_other": "Goes to all {{count}} people, each in their own language.",
+    "resendHint_one": "The new version goes out again to {{count}} person.",
+    "resendHint_other": "The new version goes out again to all {{count}} people.",
+    "submit": "Send to everyone",
+    "when": "{{date}}, {{time}}",
+    "whoRead": "Who has read it ({{read}} of {{total}})",
+    "read": "read",
+    "unread": "not read yet",
+    "change": "Change the meeting point",
+    "confirm": "Got it",
+    "allSet": "All set. See you at the meeting point!",
+    "simulateDeparture": "Demo: simulate departure"
+  },
   "paymentStatus": {
-    "OPEN": "Open",
+    "OPEN": "Not paid yet",
     "PAID": "Paid",
     "DECLINED": "Payment declined"
   },
@@ -486,6 +534,11 @@
     },
     "agent": {
       "suggested": "suggested a new payment link"
+    },
+    "meetingPoint": {
+      "sent": "meeting point sent",
+      "changed": "meeting point changed",
+      "read": "meeting point read"
     }
   },
   "dashboard": {

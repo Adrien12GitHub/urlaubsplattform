@@ -17,25 +17,10 @@ import type {
   TripStatus,
 } from '@urlaub/domain';
 
-export interface InputIssue {
-  path: string;
-  /** Übersetzungsschlüssel unter `errors.` */
-  message: string;
-}
+import { ApiError, type InputIssue } from './api-error.ts';
+import { sendOnce } from './commands.ts';
 
-export class ApiError extends Error {
-  readonly status: number;
-  readonly issues: InputIssue[];
-  /** fachlicher Fehlercode, z. B. offerExpired (Übersetzung unter errors.) */
-  readonly code: string | undefined;
-
-  constructor(status: number, message: string, issues: InputIssue[] = [], code?: string) {
-    super(message);
-    this.status = status;
-    this.issues = issues;
-    this.code = code;
-  }
-}
+export { ApiError, type InputIssue };
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
@@ -56,8 +41,13 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return body as T;
 }
 
-const send = (method: string, path: string, payload?: unknown) =>
-  request<unknown>(path, { method, body: JSON.stringify(payload ?? {}) });
+/** Schreibendes Kommando: genau einmal, auch bei Doppelklick und Netzfehlern (Header `Idempotency-Key`) */
+function send<T = unknown>(method: string, path: string, payload?: unknown): Promise<T> {
+  const body = JSON.stringify(payload ?? {});
+  return sendOnce(`${method} ${path} ${body}`, (key) =>
+    request<T>(path, { method, body, headers: { 'idempotency-key': key } }),
+  );
+}
 
 export interface Persona {
   login: string;
@@ -100,7 +90,10 @@ export type TripCommand =
   | 'offer.choose'
   | 'budget.raise'
   | 'payment.pay'
-  | 'case.report';
+  | 'case.report'
+  | 'meetingPoint.set'
+  | 'meetingPoint.confirm'
+  | 'departure.simulate';
 
 export interface TripDetail extends Omit<TripSummary, 'myRole'> {
   myRole: ParticipationRole | null;
@@ -121,8 +114,21 @@ export interface TripDetail extends Omit<TripSummary, 'myRole'> {
   payments: PaymentOverviewEntry[] | null;
   /** eigene Problemmeldung – nur, ob sich jemand kümmert */
   myReport: { status: 'OPEN' | 'RESOLVED'; reportedAt: string } | null;
+  /** Treffpunkt, sobald er verschickt ist */
+  meetingPoint: MeetingPoint | null;
   can: Record<TripCommand, boolean>;
   history: { at: string; actorName: string; action: string; details: Record<string, unknown> | null }[];
+}
+
+export interface MeetingPoint {
+  place: string;
+  time: string;
+  message: string | null;
+  reminderMinutes: number | null;
+  revision: number;
+  readByMe: boolean | null;
+  /** wer hat gelesen – nur Organisation und Backoffice */
+  readers: { name: string; isMe: boolean; read: boolean }[] | null;
 }
 
 export interface Offer {
@@ -150,7 +156,7 @@ export interface Booking {
   status: BookingStatus;
   partnerName: string;
   reservedUntil: string | null;
-  ticket: string | null;
+  ticket: { reference: string; train?: string; seats?: number } | null;
   amountCents?: number;
 }
 
@@ -293,8 +299,7 @@ export const api = {
 
   trips: () => request<{ trips: TripSummary[] }>('/api/trips').then((r) => r.trips),
   trip: (id: string) => request<{ trip: TripDetail }>(trip(id)).then((r) => r.trip),
-  createTrip: (input: CreateTripInput) =>
-    request<{ id: string }>('/api/trips', { method: 'POST', body: JSON.stringify(input) }),
+  createTrip: (input: CreateTripInput) => send<{ id: string }>('POST', '/api/trips', input),
   deleteTrip: (id: string) => send('DELETE', trip(id)),
   invite: (id: string, person: { name: string; email: string; language: Language }) =>
     send('POST', `${trip(id)}/participants`, person),
@@ -319,6 +324,13 @@ export const api = {
   chooseOffer: (id: string, offerId: string) => send('POST', `${trip(id)}/offers/${offerId}/choose`),
   raiseBudget: (id: string, budgetPerPersonCents: number) =>
     send('POST', `${trip(id)}/budget`, { budgetPerPersonCents }),
+  setMeetingPoint: (
+    id: string,
+    input: { place: string; time: string; message: string; reminderMinutes: number | null },
+  ) => send('PUT', `${trip(id)}/meeting-point`, input),
+  confirmMeetingPoint: (id: string, revision: number) =>
+    send('POST', `${trip(id)}/meeting-point/read`, { revision }),
+  simulateDeparture: (id: string) => send('POST', `${trip(id)}/departure/simulate`),
   reportProblem: (id: string, problem: string) => send('POST', `${trip(id)}/problems`, { problem }),
 
   dashboard: (days: DashboardRange) =>

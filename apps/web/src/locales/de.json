@@ -12,14 +12,12 @@
     "intro": "Demo-Anmeldung: Wähle eine Persona. Es gibt keine Registrierung und kein Passwort.",
     "customers": "Reisegruppe",
     "backoffice": "Backoffice",
-    "as": "Als {{name}} anmelden",
     "failed": "Anmeldung fehlgeschlagen."
   },
   "home": {
     "greeting": "Hallo {{name}}!",
     "signedInAs": "Angemeldet als {{name}}",
     "role": "Rolle: {{role}}",
-    "nextSlice": "Die Arbeitsansichten für das Backoffice folgen in einer späteren Scheibe.",
     "logout": "Abmelden"
   },
   "roles": {
@@ -39,7 +37,7 @@
     "PLANNING": "In Planung",
     "PLAN_FIXED": "Reiseplan steht",
     "BOOKED": "Reise gebucht",
-    "ALL_ABOARD": "Alle an Bord"
+    "ALL_ABOARD": "Alle sitzen im Zug"
   },
   "steps": {
     "vote": "Termine abstimmen",
@@ -114,7 +112,8 @@
     "confirmDelete": "Reise wirklich löschen? Das lässt sich nicht rückgängig machen.",
     "compareOffers": "Angebote vergleichen",
     "organizerComparing": "Die Organisation vergleicht gerade die Angebote.",
-    "ourTrip": "Eure Reise"
+    "ourTrip": "Eure Reise",
+    "allAboard": "Alle sitzen im Zug. Gute Reise!"
   },
   "history": {
     "trip": {
@@ -161,6 +160,10 @@
     },
     "payments": {
       "allPaid": "Alle Anteile sind bezahlt."
+    },
+    "meetingPoint": {
+      "sent": "{{actor}} hat den Treffpunkt verschickt: {{place}}, {{time}} Uhr",
+      "changed": "{{actor}} hat den Treffpunkt geändert: {{place}}, {{time}} Uhr"
     }
   },
   "vote": {
@@ -181,7 +184,7 @@
     "leading": "vorn",
     "saveDates": "Meine Termine speichern",
     "saved": "Gespeichert.",
-    "deleteProposal": "Meinen Vorschlag löschen",
+    "deleteProposal": "Meinen Vorschlag {{range}} löschen",
     "suggest": "Anderen Termin vorschlagen",
     "suggestSubmit": "Vorschlagen",
     "durationIntro": "Die Dauer ergibt sich aus den Terminvorschlägen:",
@@ -249,7 +252,15 @@
     "methodNotAllowed": "Diese Zahlart ist hier nicht möglich.",
     "conflict": "Das wurde gerade geändert. Bitte lade die Seite neu.",
     "unknown": "Das hat nicht geklappt.",
-    "suggestionOutdated": "Der Vorschlag ist nicht mehr aktuell."
+    "suggestionOutdated": "Der Vorschlag ist nicht mehr aktuell.",
+    "meetingPlaceLength": "Bitte 2 bis 120 Zeichen.",
+    "meetingTimeInvalid": "Bitte eine Uhrzeit angeben, z. B. 13:50.",
+    "meetingTimeAfterDeparture": "Die Treffzeit muss vor der Abfahrt liegen.",
+    "meetingTimePast": "Diese Uhrzeit ist schon vorbei.",
+    "meetingMessageTooLong": "Höchstens 500 Zeichen.",
+    "reminderInvalid": "Bitte eine Erinnerung auswählen.",
+    "meetingPointChanged": "Der Treffpunkt wurde gerade geändert. Bitte lies die neue Fassung.",
+    "requestInProgress": "Das wird gerade schon erledigt. Bitte warte einen Moment."
   },
   "offers": {
     "title": "Angebote vergleichen",
@@ -287,7 +298,10 @@
       "CANCELLED": "Storniert"
     },
     "until": "bis {{date}}",
-    "requested": "Angefragt …"
+    "requested": "Angefragt …",
+    "trainTicket_one": "{{train}} · {{count}} Platz · {{reference}}",
+    "trainTicket_other": "{{train}} · {{count}} Plätze · {{reference}}",
+    "reservation": "Reservierung {{reference}}"
   },
   "payments": {
     "title": "Zahlung",
@@ -298,6 +312,40 @@
     "declinedHint": "Deine Zahlung wurde abgelehnt. Wir melden uns mit einem neuen Zahlungslink.",
     "waitingForOthers": "Du hast bezahlt. Wir warten auf die anderen.",
     "whoPaid": "Wer hat bezahlt ({{paid}} von {{total}})"
+  },
+  "meetingPoint": {
+    "title": "Treffpunkt festlegen",
+    "heading": "Treffpunkt",
+    "notNow": "Einen Treffpunkt legt die Organisation fest, sobald die Reise gebucht ist und bis zur Abfahrt.",
+    "organizerSetting": "Die Organisation legt den Treffpunkt fest. Du bekommst eine Nachricht.",
+    "place": "Treffpunkt",
+    "placeHint": "Möglichst genau, z. B. Haupteingang oder Gleis",
+    "time": "Uhrzeit",
+    "beforeDeparture_one": "{{count}} Minute vor der Abfahrt",
+    "beforeDeparture_other": "{{count}} Minuten vor der Abfahrt",
+    "message": "Nachricht an die Gruppe (freiwillig)",
+    "messageHint": "Wird so verschickt, wie du sie schreibst – ohne Übersetzung.",
+    "reminder": "Erinnerung",
+    "reminders": {
+      "none": "Keine Erinnerung",
+      "30": "30 Minuten vorher",
+      "60": "1 Stunde vorher",
+      "120": "2 Stunden vorher",
+      "1440": "1 Tag vorher"
+    },
+    "sendHint_one": "Geht an {{count}} Person, jeweils in ihrer Sprache.",
+    "sendHint_other": "Geht an alle {{count}} Personen, jeweils in ihrer Sprache.",
+    "resendHint_one": "Die neue Fassung geht noch einmal an {{count}} Person.",
+    "resendHint_other": "Die neue Fassung geht noch einmal an alle {{count}} Personen.",
+    "submit": "An alle senden",
+    "when": "{{date}}, {{time}} Uhr",
+    "whoRead": "Wer hat gelesen ({{read}} von {{total}})",
+    "read": "gelesen",
+    "unread": "noch nicht gelesen",
+    "change": "Treffpunkt ändern",
+    "confirm": "Gelesen",
+    "allSet": "Alles erledigt. Wir sehen uns am Treffpunkt!",
+    "simulateDeparture": "Demo: Abfahrt simulieren"
   },
   "paymentStatus": {
     "OPEN": "Offen",
@@ -486,6 +534,11 @@
     },
     "agent": {
       "suggested": "neuen Zahlungslink vorgeschlagen"
+    },
+    "meetingPoint": {
+      "sent": "Treffpunkt verschickt",
+      "changed": "Treffpunkt geändert",
+      "read": "Treffpunkt gelesen"
     }
   },
   "dashboard": {

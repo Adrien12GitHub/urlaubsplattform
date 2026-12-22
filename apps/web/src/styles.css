@@ -31,6 +31,11 @@ body {
   outline-offset: 2px;
 }
 
+/* Fokusziel nach einem Seitenwechsel, kein Bedienelement – daher ohne Rahmen */
+main:focus {
+  outline: none;
+}
+
 .skip-link {
   position: absolute;
   left: -999px;
@@ -439,7 +444,8 @@ button {
 }
 
 .field.has-error input,
-.field.has-error select {
+.field.has-error select,
+.field.has-error textarea {
   border: 2px solid var(--error);
 }
 
@@ -534,6 +540,16 @@ legend {
   border: 1px solid var(--border);
   border-radius: 0.75rem;
   cursor: pointer;
+}
+
+.choice-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.choice-row .choice {
+  flex: 1;
 }
 
 .choice input {

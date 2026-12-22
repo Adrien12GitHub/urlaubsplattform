@@ -2,8 +2,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { api, ApiError, type ApprovalView } from '../api.ts';
+import { api, type ApprovalView } from '../api.ts';
 import { useFormat } from '../format.ts';
+import { ErrorText } from '../components/ErrorText.tsx';
+import { usePageTitle } from '../page.ts';
 
 /** Maske 5 „Freigabe“ (Katrin): Freigeben / Ablehnen – gesperrt mit Begründung beim eigenen Antrag */
 export function ApprovalsPage() {
@@ -13,6 +15,7 @@ export function ApprovalsPage() {
     queryKey: ['approvals', status],
     queryFn: () => api.approvals(status),
   });
+  usePageTitle(t('approvals.title'));
 
   return (
     <section className="page wide" aria-labelledby="approvals-title">
@@ -99,13 +102,7 @@ function ApprovalCard({ approval }: { approval: ApprovalView }) {
           </div>
         </>
       )}
-      {decide.isError && (
-        <p role="alert" className="error">
-          {decide.error instanceof ApiError && decide.error.code
-            ? t(`errors.${decide.error.code}`)
-            : t('app.error')}
-        </p>
-      )}
+      {decide.isError && <ErrorText error={decide.error} />}
     </article>
   );
 }

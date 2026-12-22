@@ -23,3 +23,38 @@ export function nightsBetween(start: IsoDate, end: IsoDate): number {
 export function addDays(date: IsoDate, days: number): IsoDate {
   return new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY_MS).toISOString().slice(0, 10);
 }
+
+/** Zeitpunkt einer Ortszeit („14:12“) in der Zeitzone der Plattform – auch rund um die Zeitumstellung */
+export function zonedDateTime(date: IsoDate, time: string): Date {
+  const wallClock = Date.parse(`${date}T${time}:00Z`);
+  // Der Versatz hängt vom Zeitpunkt ab, den wir suchen: Die zweite Runde korrigiert Fälle nahe der Umstellung.
+  const guess = wallClock - utcOffsetMs(wallClock);
+  return new Date(wallClock - utcOffsetMs(guess));
+}
+
+const WALL_CLOCK = new Intl.DateTimeFormat('en-CA', {
+  timeZone: PLATFORM_TIME_ZONE,
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+});
+
+function utcOffsetMs(instant: number): number {
+  const parts = Object.fromEntries(
+    WALL_CLOCK.formatToParts(instant).map(({ type, value }) => [type, Number(value)]),
+  );
+  return (
+    Date.UTC(
+      parts['year']!,
+      parts['month']! - 1,
+      parts['day'],
+      parts['hour'],
+      parts['minute'],
+      parts['second'],
+    ) - instant
+  );
+}

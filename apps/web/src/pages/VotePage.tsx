@@ -3,8 +3,10 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams } from 'react-router';
 import { api, ApiError, type TripDetail } from '../api.ts';
+import { ErrorText } from '../components/ErrorText.tsx';
 import { errorsByPath, Field } from '../components/Field.tsx';
 import { fromLocalInput, toLocalInput, useFormat } from '../format.ts';
+import { usePageTitle } from '../page.ts';
 import { useTrip } from './TripPage.tsx';
 
 const STEPS = ['dates', 'duration', 'destination', 'activities'] as const;
@@ -48,6 +50,7 @@ function VoteView({ trip, proposals }: { trip: TripDetail; proposals: Proposals 
     headingRef.current?.focus();
   }, [stepIndex]);
 
+  usePageTitle(t(`vote.steps.${step}`));
   const readOnly = !trip.voteRunning;
   return (
     <section className="page" aria-labelledby="vote-title">
@@ -145,27 +148,37 @@ function DatesStep({
       <fieldset className="choices">
         <legend className="visually-hidden">{t('vote.steps.dates')}</legend>
         {proposals.map((proposal) => (
-          <label key={proposal.id} className="choice">
-            <input
-              type="checkbox"
-              checked={chosen.has(proposal.id)}
-              disabled={readOnly}
-              onChange={() => toggle(proposal.id)}
-            />
-            <span className="choice-text">
-              <span className="choice-title">{format.range(proposal.startDate, proposal.endDate)}</span>
-              <span className="muted">
-                {t('vote.yesVotes', { count: proposal.yesVotes })} ·{' '}
-                {t('vote.nights', { count: proposal.nights })}
-                {trip.leadingProposalId === proposal.id &&
-                  proposal.yesVotes > 0 &&
-                  ` · ★ ${t('vote.leading')}`}
+          <div key={proposal.id} className="choice-row">
+            <label className="choice">
+              <input
+                type="checkbox"
+                checked={chosen.has(proposal.id)}
+                disabled={readOnly}
+                onChange={() => toggle(proposal.id)}
+              />
+              <span className="choice-text">
+                <span className="choice-title">{format.range(proposal.startDate, proposal.endDate)}</span>
+                <span className="muted">
+                  {t('vote.yesVotes', { count: proposal.yesVotes })} ·{' '}
+                  {t('vote.nights', { count: proposal.nights })}
+                  {trip.leadingProposalId === proposal.id && proposal.yesVotes > 0 && (
+                    <>
+                      {' '}
+                      · <span aria-hidden="true">★ </span>
+                      {t('vote.leading')}
+                    </>
+                  )}
+                </span>
               </span>
-            </span>
+            </label>
             {proposal.createdByMe && trip.can['proposal.create'] && proposals.length > 1 && (
-              <DeleteProposal tripId={trip.id} proposalId={proposal.id} />
+              <DeleteProposal
+                tripId={trip.id}
+                proposalId={proposal.id}
+                range={format.range(proposal.startDate, proposal.endDate)}
+              />
             )}
-          </label>
+          </div>
         ))}
       </fieldset>
       {!readOnly && (
@@ -176,11 +189,7 @@ function DatesStep({
           <p role="status" aria-live="polite" className="success">
             {saved ? t('vote.saved') : ''}
           </p>
-          {save.isError && (
-            <p role="alert" className="error">
-              {save.error.message}
-            </p>
-          )}
+          {save.isError && <ErrorText error={save.error} />}
         </>
       )}
       {trip.can['proposal.create'] && <AddProposal tripId={trip.id} />}
@@ -188,7 +197,15 @@ function DatesStep({
   );
 }
 
-function DeleteProposal({ tripId, proposalId }: { tripId: string; proposalId: string }) {
+function DeleteProposal({
+  tripId,
+  proposalId,
+  range,
+}: {
+  tripId: string;
+  proposalId: string;
+  range: string;
+}) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const remove = useMutation({
@@ -199,12 +216,9 @@ function DeleteProposal({ tripId, proposalId }: { tripId: string; proposalId: st
     <button
       type="button"
       className="icon-button"
-      aria-label={t('vote.deleteProposal')}
+      aria-label={t('vote.deleteProposal', { range })}
       disabled={remove.isPending}
-      onClick={(event) => {
-        event.preventDefault();
-        remove.mutate();
-      }}
+      onClick={() => remove.mutate()}
     >
       ✕
     </button>
@@ -401,11 +415,7 @@ function OrganizerPanel({ trip, proposals }: { trip: TripDetail; proposals: Prop
           >
             {t('vote.close')}
           </button>
-          {close.isError && (
-            <p role="alert" className="error">
-              {close.error.message}
-            </p>
-          )}
+          {close.isError && <ErrorText error={close.error} />}
         </>
       )}
       {trip.can['vote.reopen'] && (

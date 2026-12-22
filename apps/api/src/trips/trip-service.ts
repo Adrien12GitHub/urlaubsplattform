@@ -82,9 +82,23 @@ export interface TripDetail extends Omit<TripSummary, 'myRole'> {
   payments: PaymentOverviewEntry[] | null;
   /** Eigene Problemmeldung: nur ob sie bearbeitet wird – keine Notizen, kein Fallinhalt (Kund:innen: Fall –) */
   myReport: { status: 'OPEN' | 'RESOLVED'; reportedAt: string } | null;
+  /** Treffpunkt, sobald er verschickt ist – sehen alle Teilnehmenden */
+  meetingPoint: MeetingPointView | null;
   /** Komfort für die Oberfläche – geschützt wird ausschließlich serverseitig */
   can: Record<(typeof UI_ACTIONS)[number], boolean>;
   history: HistoryEntry[];
+}
+
+export interface MeetingPointView {
+  place: string;
+  time: string;
+  message: string | null;
+  reminderMinutes: number | null;
+  revision: number;
+  /** null für das Backoffice */
+  readByMe: boolean | null;
+  /** Wer hat gelesen? Nur Organisator/in und Backoffice */
+  readers: { name: string; isMe: boolean; read: boolean }[] | null;
 }
 
 export interface BookingView {
@@ -92,7 +106,8 @@ export interface BookingView {
   status: BookingStatus;
   partnerName: string;
   reservedUntil: string | null;
-  ticket: string | null;
+  /** Reservierungsnummer des Partners; den Text dazu baut die Oberfläche in der Sprache der Person */
+  ticket: { reference: string; train?: string; seats?: number } | null;
   /** nur Organisator/in und Backoffice (Fußnote ¹⁰) */
   amountCents?: number;
 }
@@ -113,6 +128,9 @@ const UI_ACTIONS = [
   'budget.raise',
   'payment.pay',
   'case.report',
+  'meetingPoint.set',
+  'meetingPoint.confirm',
+  'departure.simulate',
 ] as const;
 
 /**
@@ -139,6 +157,8 @@ const CUSTOMER_HISTORY_ACTIONS = new Set([
   'booking.confirmed',
   'payment.linksSent',
   'payments.allPaid',
+  'meetingPoint.sent',
+  'meetingPoint.changed',
 ]);
 
 const HISTORY_LIMIT = 30;
@@ -157,12 +177,14 @@ export class TripService {
   readonly #runner: ProcessRunner;
   readonly #clock: () => Date;
   readonly #access: TripAccess;
+  readonly #demoMode: boolean;
 
-  constructor(options: { db: Db; runner: ProcessRunner; clock?: () => Date }) {
+  constructor(options: { db: Db; runner: ProcessRunner; clock?: () => Date; demoMode?: boolean }) {
     this.#db = options.db;
     this.#runner = options.runner;
     this.#clock = options.clock ?? (() => new Date());
     this.#access = new TripAccess(options.db, this.#clock);
+    this.#demoMode = options.demoMode ?? false;
   }
 
   async listMine(actor: RequestActor): Promise<TripSummary[]> {
@@ -292,6 +314,7 @@ export class TripService {
     const can = Object.fromEntries(
       UI_ACTIONS.map((action) => [action, decideTrip(action, actor, facts, { now }).allowed]),
     ) as TripDetail['can'];
+    can['departure.simulate'] &&= this.#demoMode;
 
     return {
       id: record.id,
@@ -331,7 +354,16 @@ export class TripService {
         status: booking.status,
         partnerName: booking.partner.name,
         reservedUntil: booking.reservedUntil?.toISOString() ?? null,
-        ticket: booking.ticket,
+        ticket: booking.partnerReference
+          ? {
+              reference: booking.partnerReference,
+              ...(booking.kind === 'RAIL' &&
+                record.offers[0] && {
+                  train: record.offers[0].train,
+                  seats: record.offers[0].participantCount,
+                }),
+            }
+          : null,
         ...(canSeeAmounts && { amountCents: booking.amountCents }),
       })),
       myPayment:
@@ -346,6 +378,7 @@ export class TripService {
             reportedAt: record.cases[0].createdAt.toISOString(),
           }
         : null,
+      meetingPoint: toMeetingPoint(record, actor.travelerId, allowed('meetingPoint.readReceipts')),
       can,
       history: record.auditEntries.map((entry) => ({
         at: entry.createdAt.toISOString(),
@@ -596,6 +629,35 @@ export class TripService {
     if (!proposal) throw new HttpError(404, 'Terminvorschlag nicht gefunden');
     return proposal;
   }
+}
+
+function toMeetingPoint(
+  trip: {
+    meetingPlace: string | null;
+    meetingTime: string | null;
+    meetingMessage: string | null;
+    meetingReminderMinutes: number | null;
+    meetingPointRevision: number;
+    participations: { travelerId: string; meetingPointRead: boolean; traveler: { name: string } }[];
+  },
+  myTravelerId: string | null,
+  canSeeReaders: boolean,
+): MeetingPointView | null {
+  if (!trip.meetingPlace || !trip.meetingTime) return null;
+  const mine = trip.participations.find((p) => p.travelerId === myTravelerId);
+  return {
+    place: trip.meetingPlace,
+    time: trip.meetingTime,
+    message: trip.meetingMessage,
+    reminderMinutes: trip.meetingReminderMinutes,
+    revision: trip.meetingPointRevision,
+    readByMe: mine?.meetingPointRead ?? null,
+    readers: canSeeReaders
+      ? trip.participations
+          .map((p) => ({ name: p.traveler.name, isMe: p === mine, read: p.meetingPointRead }))
+          .sort((a, b) => a.name.localeCompare(b.name))
+      : null,
+  };
 }
 
 function planningTasks() {

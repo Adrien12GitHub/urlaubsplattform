@@ -261,7 +261,7 @@ describe('Buchungen über die Outbox (Aufgaben 6 und 7)', () => {
       }),
     ]);
     const sofia = await detail('sofia', tripId);
-    expect(sofia.bookings[1].ticket).toMatch(/ICE 512 · 4 Plätze/);
+    expect(sofia.bookings[1].ticket).toMatchObject({ train: 'ICE 512', seats: 4 });
     expect(sofia.bookings.every((b: object) => !('amountCents' in b))).toBe(true);
     expect(sofia.history.map((h: { action: string }) => h.action)).toContain('booking.reserved');
   });

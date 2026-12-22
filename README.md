@@ -59,6 +59,11 @@ stehen in `packages/domain/src/agent.ts`, seine Rechte in `policy/agent-policy.t
 bis zur Buchungsbestätigung und offene Ausnahmen. Ein Klick auf einen Schritt führt zu den Reisen und weiter zum
 Einzelfall mit BPMN-Diagramm und AuditLog. `pnpm db:seed` legt dafür Vergleichsreisen an.
 
+**Treffpunkt und Abfahrt (Aufgaben 8 und 9):** Ist die Reise gebucht, legt Lena den Treffpunkt fest (Maske 3); jede
+Person bekommt ihn per E-Mail in ihrer Sprache, auf Wunsch mit Erinnerung, und bestätigt mit „Gelesen“. Zur
+Abfahrtszeit schließt die Plattform die Reise ab: „Alle sitzen im Zug“. Mit `DEMO_MODE=true` in der `.env` kann Lena die
+Abfahrt simulieren, statt auf den Reisetag zu warten.
+
 **Echtzeit:** Alle Ansichten aktualisieren sich ohne Neuladen (Server-Sent Events, `/api/events`). Übertragen wird nur,
 welche Reise sich geändert hat. Das BPMN-Logo im Diagramm muss laut Lizenz von `bpmn-js` sichtbar bleiben.
 

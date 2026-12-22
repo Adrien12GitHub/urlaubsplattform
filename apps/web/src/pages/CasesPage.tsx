@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { api, type CaseRow, type CaseStatus } from '../api.ts';
 import { useFormat } from '../format.ts';
+import { usePageTitle } from '../page.ts';
 
 /** Status als Symbol und Text – nie nur Farbe */
 export const CASE_SYMBOL: Record<CaseStatus, string> = {
@@ -27,6 +28,7 @@ export function CaseStatusText({ status }: { status: CaseStatus }) {
 export function CasesPage() {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
+  usePageTitle(t('cases.title'));
   const [status, setStatus] = useState<'open' | 'all'>('open');
   const cases = useQuery({
     queryKey: ['cases', query.trim(), status],
@@ -67,9 +69,11 @@ function CaseTable({ rows }: { rows: CaseRow[] }) {
   const { t } = useTranslation();
   const format = useFormat();
   return (
-    <div className="table-scroll">
+    <div className="table-scroll" role="region" aria-labelledby="cases-caption" tabIndex={0}>
       <table className="data-table">
-        <caption className="visually-hidden">{t('cases.title')}</caption>
+        <caption id="cases-caption" className="visually-hidden">
+          {t('cases.title')}
+        </caption>
         <thead>
           <tr>
             <th scope="col">{t('cases.case')}</th>

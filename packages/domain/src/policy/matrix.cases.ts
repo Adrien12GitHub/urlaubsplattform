@@ -9,7 +9,16 @@ import type { PaymentStatus } from '../payments.ts';
 export type MatrixRole =
   'ORGANIZER' | 'TRAVELER' | 'OUTSIDER' | 'BOOKING_STAFF' | 'BOOKING_LEAD' | 'PLATFORM_AGENT';
 export type Situation =
-  'voteRunning' | 'voteEnded' | 'planFixed' | 'offerChosen' | 'paymentOpen' | 'paymentDeclined' | 'booked';
+  | 'voteRunning'
+  | 'voteEnded'
+  | 'planFixed'
+  | 'offerChosen'
+  | 'paymentOpen'
+  | 'paymentDeclined'
+  | 'booked'
+  | 'meetingPointSent'
+  | 'departed'
+  | 'allAboard';
 
 export interface MatrixCase {
   role: MatrixRole;
@@ -30,7 +39,11 @@ export function actorFor(role: MatrixRole): Actor {
 
 const SITUATION_FACTS: Record<
   Situation,
-  Pick<TripFacts, 'status' | 'offerChosen'> & { payment: PaymentStatus | null }
+  Pick<TripFacts, 'status' | 'offerChosen'> & {
+    payment: PaymentStatus | null;
+    meetingPointSent?: boolean;
+    departed?: boolean;
+  }
 > = {
   voteRunning: { status: 'PLANNING', offerChosen: false, payment: null },
   voteEnded: { status: 'PLANNING', offerChosen: false, payment: null },
@@ -39,13 +52,31 @@ const SITUATION_FACTS: Record<
   paymentOpen: { status: 'PLAN_FIXED', offerChosen: true, payment: 'OPEN' },
   paymentDeclined: { status: 'PLAN_FIXED', offerChosen: true, payment: 'DECLINED' },
   booked: { status: 'BOOKED', offerChosen: true, payment: 'PAID' },
+  meetingPointSent: { status: 'BOOKED', offerChosen: true, payment: 'PAID', meetingPointSent: true },
+  // Zug ist abgefahren, die Plattform hat Aufgabe 9 aber noch nicht geschlossen
+  departed: { status: 'BOOKED', offerChosen: true, payment: 'PAID', meetingPointSent: true, departed: true },
+  allAboard: {
+    status: 'ALL_ABOARD',
+    offerChosen: true,
+    payment: 'PAID',
+    meetingPointSent: true,
+    departed: true,
+  },
 };
 
 export function tripFor(role: MatrixRole, situation: Situation): TripFacts {
-  const { status, offerChosen, payment } = SITUATION_FACTS[situation];
+  const { status, offerChosen, payment, meetingPointSent = false, departed } = SITUATION_FACTS[situation];
   const voteEndsAt = new Date(NOW.getTime() + (situation === 'voteRunning' ? 1 : -1) * 3_600_000);
   const myRole = role === 'ORGANIZER' ? 'ORGANIZER' : role === 'TRAVELER' ? 'TRAVELER' : null;
-  return { status, voteEndsAt, myRole, offerChosen, myPaymentStatus: myRole ? payment : null };
+  return {
+    status,
+    voteEndsAt,
+    myRole,
+    offerChosen,
+    myPaymentStatus: myRole ? payment : null,
+    departsAt: offerChosen ? new Date(NOW.getTime() + (departed ? -1 : 48) * 3_600_000) : null,
+    meetingPointSent,
+  };
 }
 
 const STAFF: MatrixRole[] = ['BOOKING_STAFF', 'BOOKING_LEAD'];
@@ -201,6 +232,47 @@ export const MATRIX_CASES: MatrixCase[] = [
     situation: 'paymentOpen',
     expected: 'FORBIDDEN',
   })),
+
+  // Treffpunkt (Aufgabe 8): nur Organisator/in, nur „Reise gebucht“ und vor der Abfahrt – auch zum Ändern
+  { role: 'ORGANIZER', action: 'meetingPoint.set', situation: 'booked', expected: 'ALLOW' },
+  { role: 'ORGANIZER', action: 'meetingPoint.set', situation: 'meetingPointSent', expected: 'ALLOW' },
+  { role: 'ORGANIZER', action: 'meetingPoint.set', situation: 'paymentOpen', expected: 'INVALID_STATE' },
+  { role: 'ORGANIZER', action: 'meetingPoint.set', situation: 'departed', expected: 'INVALID_STATE' },
+  { role: 'ORGANIZER', action: 'meetingPoint.set', situation: 'allAboard', expected: 'INVALID_STATE' },
+  { role: 'TRAVELER', action: 'meetingPoint.set', situation: 'booked', expected: 'FORBIDDEN' },
+  { role: 'OUTSIDER', action: 'meetingPoint.set', situation: 'booked', expected: 'NOT_FOUND' },
+  // „Gelesen“ hängt an der eigenen Teilnahme; wer noch nicht gelesen hat, sieht nur die Organisatorin
+  { role: 'TRAVELER', action: 'meetingPoint.confirm', situation: 'meetingPointSent', expected: 'ALLOW' },
+  { role: 'TRAVELER', action: 'meetingPoint.confirm', situation: 'booked', expected: 'INVALID_STATE' },
+  { role: 'TRAVELER', action: 'meetingPoint.confirm', situation: 'allAboard', expected: 'INVALID_STATE' },
+  { role: 'OUTSIDER', action: 'meetingPoint.confirm', situation: 'meetingPointSent', expected: 'NOT_FOUND' },
+  {
+    role: 'ORGANIZER',
+    action: 'meetingPoint.readReceipts',
+    situation: 'meetingPointSent',
+    expected: 'ALLOW',
+  },
+  {
+    role: 'TRAVELER',
+    action: 'meetingPoint.readReceipts',
+    situation: 'meetingPointSent',
+    expected: 'FORBIDDEN',
+  },
+  // „Abfahrt simulieren“ (nur Demo-Modus, A10)
+  { role: 'ORGANIZER', action: 'departure.simulate', situation: 'meetingPointSent', expected: 'ALLOW' },
+  { role: 'ORGANIZER', action: 'departure.simulate', situation: 'booked', expected: 'INVALID_STATE' },
+  { role: 'TRAVELER', action: 'departure.simulate', situation: 'meetingPointSent', expected: 'FORBIDDEN' },
+  ...[...STAFF, 'PLATFORM_AGENT' as const].flatMap((role) => [
+    ...(['meetingPoint.set', 'meetingPoint.confirm', 'departure.simulate'] as const).map(
+      (action): MatrixCase => ({ role, action, situation: 'meetingPointSent', expected: 'FORBIDDEN' }),
+    ),
+    {
+      role,
+      action: 'meetingPoint.readReceipts',
+      situation: 'meetingPointSent',
+      expected: 'ALLOW',
+    } as MatrixCase,
+  ]),
 
   // Backoffice und Agent ändern Reise, Teilnahme und Abstimmung nicht; Angebote wählen nur Kund:innen
   ...[...STAFF, 'PLATFORM_AGENT' as const].flatMap((role) =>

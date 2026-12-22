@@ -41,6 +41,12 @@ steht nur in `.env`. Unsignierte oder falsch signierte Aufrufe → 401.
 
 - Jedes schreibende Kommando akzeptiert einen Header `Idempotency-Key`. Wiederholung mit demselben Schlüssel liefert
   die gespeicherte Antwort und ändert nichts.
+  - Antwort der Wiederholung mit Header `Idempotency-Replayed: true`; läuft die erste Anfrage noch → 409; derselbe
+    Schlüssel für eine andere Anfrage → 422; Einträge verfallen nach 24 Std. (A48).
+  - Die Oberfläche schickt je Kommando einen Schlüssel mit und wiederholt bei Netzfehlern mit demselben; ein
+    Doppelklick löst nur eine Anfrage aus.
+  - Grenze: Stürzt der Server zwischen Änderung und gespeicherter Antwort ab, darf der Schlüssel nach einer Minute
+    erneut laufen. Dann schützen Statusautomaten und Prozessversion vor doppelter Wirkung.
 - Agentenaktionen erzeugen den Schlüssel deterministisch (Regel + Entität + Zeitfenster), z. B.
   `reminder:payment:<zahlungsId>:24h`.
 - Outbox-Einträge und Webhooks haben ebenfalls eindeutige Schlüssel (Unique-Constraint in der DB).

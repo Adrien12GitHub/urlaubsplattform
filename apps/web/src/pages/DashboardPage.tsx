@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { Link, useSearchParams } from 'react-router';
 import { api, type Dashboard, type OpenException } from '../api.ts';
 import { useFormat } from '../format.ts';
+import { usePageTitle } from '../page.ts';
 import { CaseStatusText } from './CasesPage.tsx';
 
 /** Verweildauern wachsen auch ohne Ereignis; „Stand“ bleibt so höchstens eine Minute alt. */
@@ -28,6 +29,7 @@ export function DashboardPage() {
     refetchInterval: REFRESH_MS,
     placeholderData: (previous) => previous,
   });
+  usePageTitle(t('dashboard.title'));
   const setParam = (key: string, value: string | null) =>
     setParams(
       (previous) => {
@@ -159,7 +161,7 @@ function Steps({ rows, selected, onSelect }: StepsProps) {
     <>
       <h2 id="steps-title">{t('dashboard.steps')}</h2>
       <p className="hint">{t('dashboard.stepsHint')}</p>
-      <div className="table-scroll">
+      <div className="table-scroll" role="region" aria-labelledby="steps-title" tabIndex={0}>
         <table className="data-table steps-table" aria-labelledby="steps-title">
           <thead>
             <tr>
@@ -248,7 +250,7 @@ function Exceptions({ items }: { items: OpenException[] }) {
       {items.length === 0 ? (
         <p className="empty">{t('dashboard.noExceptions')}</p>
       ) : (
-        <div className="table-scroll">
+        <div className="table-scroll" role="region" aria-labelledby="exceptions-title" tabIndex={0}>
           <table className="data-table" aria-labelledby="exceptions-title">
             <thead>
               <tr>

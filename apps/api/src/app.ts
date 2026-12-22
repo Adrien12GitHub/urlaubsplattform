@@ -20,6 +20,9 @@ import { caseRoutes } from './cases/case-routes.ts';
 import { CaseService } from './cases/case-service.ts';
 import { dashboardRoutes } from './dashboard/dashboard-routes.ts';
 import { DashboardService } from './dashboard/dashboard-service.ts';
+import { registerIdempotency } from './idempotency/idempotency.ts';
+import { meetingPointRoutes } from './meeting-point/meeting-point-routes.ts';
+import { MeetingPointService } from './meeting-point/meeting-point-service.ts';
 import { eventRoutes } from './realtime/event-routes.ts';
 import { RealtimeHub } from './realtime/realtime-hub.ts';
 
@@ -41,6 +44,8 @@ export interface AppOptions {
   publicUrl: string;
   /** Verteiler für Echtzeit-Ereignisse; ohne Angabe bleiben die Ströme offen, aber still */
   realtime?: RealtimeHub;
+  /** Demo-Hilfen wie „Abfahrt simulieren“ (A10) */
+  demoMode?: boolean;
   /** Für Tests: feste Uhrzeit */
   clock?: () => Date;
 }
@@ -61,15 +66,27 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
 
   registerErrorHandler(app);
   await app.register(cookie, { secret: options.sessionSecret });
+  registerIdempotency(app, { db: options.db, ...(options.clock && { clock: options.clock }) });
 
   await app.register(healthRoutes, { db: options.db });
   await app.register(authRoutes, { db: options.db, session: { secureCookies: options.secureCookies } });
   const trips = new TripService({
     db: options.db,
     runner: options.processRunner,
+    demoMode: options.demoMode ?? false,
     ...(options.clock && { clock: options.clock }),
   });
   await app.register(tripRoutes, { db: options.db, trips });
+  const meetingPoints = new MeetingPointService({
+    db: options.db,
+    runner: options.processRunner,
+    ...(options.clock && { clock: options.clock }),
+  });
+  await app.register(meetingPointRoutes, {
+    db: options.db,
+    meetingPoints,
+    demoMode: options.demoMode ?? false,
+  });
   const offers = new OfferService({
     db: options.db,
     runner: options.processRunner,

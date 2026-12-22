@@ -1,5 +1,6 @@
 import { createBookingHandlers } from '../bookings/booking-handlers.ts';
 import type { Db } from '../db.ts';
+import { createMeetingPointHandlers } from '../meeting-point/meeting-point-handlers.ts';
 import type { Mailer } from '../notifications/mailer.ts';
 import type { PartnerGateway } from '../partners/partner-gateway.ts';
 import { createPaymentHandlers } from '../payments/payment-handlers.ts';
@@ -22,5 +23,6 @@ export function createOutboxHandlers(options: {
       mailer: options.mailer,
       publicUrl: options.publicUrl,
     }),
+    ...createMeetingPointHandlers({ db: options.db, mailer: options.mailer, publicUrl: options.publicUrl }),
   };
 }

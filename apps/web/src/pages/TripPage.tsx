@@ -4,9 +4,12 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { api, ApiError, type PaymentOverviewEntry, type TripDetail } from '../api.ts';
+import { ErrorText } from '../components/ErrorText.tsx';
 import { errorsByPath, Field } from '../components/Field.tsx';
+import { MeetingPointCard, MeetingPointNow } from '../components/MeetingPointCard.tsx';
 import { Milestones } from '../components/Milestones.tsx';
 import { useFormat } from '../format.ts';
+import { usePageTitle } from '../page.ts';
 
 /** Eine Reise braucht mindestens zwei Teilnehmende (02-domaenenmodell.md); der Server prüft das ebenfalls. */
 const MIN_PARTICIPANTS = 2;
@@ -23,6 +26,7 @@ export function TripPage() {
   const { tripId = '' } = useParams();
   const { t } = useTranslation();
   const trip = useTrip(tripId);
+  usePageTitle(trip.data?.title);
 
   if (trip.isPending) return <p role="status">{t('app.loading')}</p>;
   if (trip.isError) {
@@ -61,6 +65,7 @@ function TripView({ trip }: { trip: TripDetail }) {
       <Milestones status={trip.status} />
       <NowCard trip={trip} />
 
+      {trip.meetingPoint && <MeetingPointCard trip={trip} />}
       {trip.chosenOffer && <ChosenTrip trip={trip} />}
       {(trip.myPayment || trip.payments) && <Payments trip={trip} />}
       {(trip.can['case.report'] || trip.myReport) && <ReportProblem trip={trip} />}
@@ -92,7 +97,9 @@ function NowCard({ trip }: { trip: TripDetail }) {
   const { t } = useTranslation();
   const format = useFormat();
   const step = trip.currentStep;
-  if (!step) return <p className="empty">{t('trip.nothingToDo')}</p>;
+  if (!step) {
+    return <p className="empty">{t(trip.status === 'ALL_ABOARD' ? 'trip.allAboard' : 'trip.nothingToDo')}</p>;
+  }
 
   const isVote = step.key === 'vote';
   return (
@@ -120,6 +127,7 @@ function NowCard({ trip }: { trip: TripDetail }) {
           <p className="hint">{t('trip.organizerComparing')}</p>
         ))}
       {(step.key === 'payment' || step.key === 'resolveCase') && <PaymentNow trip={trip} />}
+      {(step.key === 'meetingPoint' || step.key === 'meet') && <MeetingPointNow trip={trip} />}
     </div>
   );
 }
@@ -307,7 +315,17 @@ function ChosenTrip({ trip }: { trip: TripDetail }) {
                       booking.reservedUntil &&
                       ` · ${t('bookings.until', { date: format.dateTime(booking.reservedUntil) })}`}
                     {booking.amountCents !== undefined && ` · ${format.money(booking.amountCents)}`}
-                    {booking.ticket && <span className="hint">{booking.ticket}</span>}
+                    {booking.ticket && (
+                      <span className="hint">
+                        {booking.ticket.train
+                          ? t('bookings.trainTicket', {
+                              train: booking.ticket.train,
+                              count: booking.ticket.seats ?? 0,
+                              reference: booking.ticket.reference,
+                            })
+                          : t('bookings.reservation', { reference: booking.ticket.reference })}
+                      </span>
+                    )}
                   </>
                 ) : (
                   t('bookings.requested')
@@ -368,11 +386,7 @@ function Participants({ trip }: { trip: TripDetail }) {
           );
         })}
       </ul>
-      {remove.isError && (
-        <p role="alert" className="error">
-          {remove.error.message}
-        </p>
-      )}
+      {remove.isError && <ErrorText error={remove.error} />}
       {trip.can['participant.invite'] && <InviteForm tripId={trip.id} />}
     </>
   );
@@ -463,6 +477,8 @@ function History({ trip }: { trip: TripDetail }) {
             {t(`history.${entry.action}`, {
               actor: entry.actorName,
               range,
+              place: firstText(details['place']),
+              time: firstText(details['time']),
               name: firstText(details['name'], details['accommodation'], details['partner']),
               text: typeof details['text'] === 'string' ? details['text'] : '',
               status: typeof details['to'] === 'string' ? t(`status.${details['to']}`) : '',

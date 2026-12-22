@@ -4,13 +4,11 @@ import { useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router';
 import { api, ApiError, type CaseDetail } from '../api.ts';
+import { ErrorText } from '../components/ErrorText.tsx';
 import { Field } from '../components/Field.tsx';
 import { useFormat } from '../format.ts';
+import { usePageTitle } from '../page.ts';
 import { CaseStatusText } from './CasesPage.tsx';
-
-function errorText(t: (key: string) => string, error: unknown): string {
-  return error instanceof ApiError && error.code ? t(`errors.${error.code}`) : t('app.error');
-}
 
 /** Maske 4, unterer Teil: Fallansicht mit Zahlungsstand, Buchungen, Sprache, internen Notizen und Verlauf */
 export function CasePage() {
@@ -20,6 +18,7 @@ export function CasePage() {
     queryKey: ['case', caseId],
     queryFn: () => api.supportCase(caseId),
   });
+  usePageTitle(detail.data && t('case.title', { number: detail.data.number }));
 
   if (detail.isPending) return <p role="status">{t('app.loading')}</p>;
   if (detail.isError) {
@@ -232,9 +231,7 @@ function CaseActions({ detail, declined }: { detail: CaseDetail; declined: CaseD
         {detail.awaitingResolution && <p className="hint">{t('case.task10Hint')}</p>}
         {message && <p role="status">{message}</p>}
         {(resend.isError || resolve.isError || accept.isError) && (
-          <p role="alert" className="error">
-            {errorText(t, resend.error ?? resolve.error ?? accept.error)}
-          </p>
+          <ErrorText error={resend.error ?? resolve.error ?? accept.error} />
         )}
       </div>
     </>

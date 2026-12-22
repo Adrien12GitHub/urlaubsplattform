@@ -65,6 +65,12 @@ Statusansicht und **M5 Freigabe** (schließt die Lücke aus der Rechte-Matrix, S
 - Leer: Reise ohne offene Aufgabe für mich → „Gerade ist nichts zu tun. Wir melden uns.“
 - Echtzeit: Änderungen erscheinen sofort; Screenreader bekommen sie über eine `aria-live="polite"`-Region.
 
+## Prüfung der Barrierefreiheit
+
+Der E2E-Test prüft jede Maske mit axe (WCAG 2.2, Stufen A und AA) auf Smartphone und Desktop, Maske 3 wird dabei mit
+der Tastatur bedient. Nach jedem Seitenwechsel steht der Fokus am Anfang des Inhalts, und der Seitentitel wechselt mit.
+Automatische Prüfungen finden nur einen Teil der Hürden; ein Test mit einem Screenreader ersetzt das nicht.
+
 ## Aufgabenformulare
 
 | Maske                                                                           | Persona · Gerät         | BPMN-Aufgabe      | Hauptknopf                                                                            | Leer / Fehler                                                                                                                                            |

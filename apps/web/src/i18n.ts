@@ -10,9 +10,13 @@ function initialLanguage(): Language {
   return navigator.language.toLowerCase().startsWith('de') ? 'de' : 'en';
 }
 
+const startLanguage = initialLanguage();
+// Schon vor der Anmeldung muss `lang` zur angezeigten Sprache passen, sonst liest der Screenreader falsch vor.
+document.documentElement.lang = startLanguage;
+
 void i18n.use(initReactI18next).init({
   resources,
-  lng: initialLanguage(),
+  lng: startLanguage,
   fallbackLng: 'de',
   interpolation: { escapeValue: false }, // React escaped bereits
 });

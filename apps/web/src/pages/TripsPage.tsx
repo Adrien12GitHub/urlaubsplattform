@@ -4,12 +4,14 @@ import { Link } from 'react-router';
 import { api } from '../api.ts';
 import { StatusBadge } from '../components/Milestones.tsx';
 import { useFormat } from '../format.ts';
+import { usePageTitle } from '../page.ts';
 
 /** „Meine Reisen“ – Startseite der Kundenansicht */
 export function TripsPage() {
   const { t } = useTranslation();
   const format = useFormat();
   const trips = useQuery({ queryKey: ['trips'], queryFn: api.trips });
+  usePageTitle(t('trips.title'));
 
   return (
     <section className="page" aria-labelledby="trips-title">

@@ -23,6 +23,8 @@ const ConfigSchema = z
       .string()
       .min(16, 'PAYMENT_WEBHOOK_SECRET muss mindestens 16 Zeichen haben')
       .optional(),
+    /** Schaltet Demo-Hilfen frei, z. B. „Abfahrt simulieren“ (A10) */
+    DEMO_MODE: z.stringbool().default(false),
     /** Fehlerinjektion des simulierten Zahlungsdienstes, z. B. "webhook:duplicate,webhook:delay=5" */
     MOCK_PAYMENT_FAULTS: z.string().optional(),
   })
