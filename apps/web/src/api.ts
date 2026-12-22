@@ -292,6 +292,13 @@ export interface TripProcess {
 const trip = (id: string) => `/api/trips/${encodeURIComponent(id)}`;
 
 export const api = {
+  /** Demo-Modus (nur mit DEMO_MODE am Server) */
+  demo: () => request<{ enabled: boolean }>('/api/demo'),
+  startTour: () => request<{ tripId: string }>('/api/demo/tour', { method: 'POST' }),
+  payGroupShares: (tripId: string) =>
+    request<{ open: number }>(`/api/demo/tour/${tripId}/group-payments`, { method: 'POST' }),
+  resetDemo: () => request<null>('/api/demo/reset', { method: 'POST' }),
+
   personas: () => request<{ personas: Persona[] }>('/api/auth/personas').then((r) => r.personas),
   me: () => request<{ user: CurrentUser }>('/api/auth/me').then((r) => r.user),
   login: (login: string) => send('POST', '/api/auth/login', { login }),

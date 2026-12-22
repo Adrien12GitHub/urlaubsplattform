@@ -15,7 +15,7 @@ export function MeetingPointCard({ trip }: { trip: TripDetail }) {
   return (
     <>
       <h2>{t('meetingPoint.heading')}</h2>
-      <div className="card chosen">
+      <div className="card chosen" data-tour="meeting-point">
         <p>
           <span aria-hidden="true">📍 </span>
           <strong>{point.place}</strong>
@@ -83,7 +83,7 @@ export function MeetingPointNow({ trip }: { trip: TripDetail }) {
     );
   }
   return (
-    <>
+    <div data-tour="meeting-now">
       {trip.meetingPoint.readByMe === false && trip.can['meetingPoint.confirm'] ? (
         <button
           type="button"
@@ -94,12 +94,15 @@ export function MeetingPointNow({ trip }: { trip: TripDetail }) {
           {t('meetingPoint.confirm')}
         </button>
       ) : (
-        <p className="hint">{t('meetingPoint.allSet')}</p>
+        <p className="hint" data-tour="meeting-all-set">
+          {t('meetingPoint.allSet')}
+        </p>
       )}
       {trip.can['departure.simulate'] && (
         <button
           type="button"
           className="secondary"
+          data-tour="depart"
           disabled={depart.isPending}
           onClick={() => depart.mutate()}
         >
@@ -108,6 +111,6 @@ export function MeetingPointNow({ trip }: { trip: TripDetail }) {
       )}
       {confirm.isError && <ErrorText error={confirm.error} />}
       {depart.isError && <ErrorText error={depart.error} />}
-    </>
+    </div>
   );
 }

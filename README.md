@@ -64,6 +64,10 @@ Person bekommt ihn per E-Mail in ihrer Sprache, auf Wunsch mit Erinnerung, und b
 Abfahrtszeit schließt die Plattform die Reise ab: „Alle sitzen im Zug“. Mit `DEMO_MODE=true` in der `.env` kann Lena die
 Abfahrt simulieren, statt auf den Reisetag zu warten.
 
+**Geführte Demo:** Mit `DEMO_MODE=true` bietet die Anmeldeseite „Demo starten“ (durch den ganzen Fall „Weekend Hamburg“,
+mit Untertiteln, Stimme und Klängen; Tasten →, ←, Leertaste, M, F, Esc) und „Demo zurücksetzen“. **Zurücksetzen löscht
+alle Reisen**, auch selbst angelegte – den Demo-Modus nie mit echten Daten einschalten.
+
 **Echtzeit:** Alle Ansichten aktualisieren sich ohne Neuladen (Server-Sent Events, `/api/events`). Übertragen wird nur,
 welche Reise sich geändert hat. Das BPMN-Logo im Diagramm muss laut Lizenz von `bpmn-js` sichtbar bleiben.
 

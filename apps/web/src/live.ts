@@ -8,14 +8,15 @@ const REOPEN_MS = 5_000;
 /**
  * Echtzeit: Der Server meldet per Server-Sent Events, dass sich etwas geändert hat; geladen wird über die normale,
  * rechtegeprüfte API. Nach jeder Unterbrechung laden alle Ansichten einmal neu.
+ * Wechselt die Person, beginnt eine neue Verbindung mit deren Rechten.
  * @returns Zeitpunkt der letzten Aktualisierung (für die Ansage an Screenreader)
  */
-export function useLiveUpdates(enabled: boolean): Date | null {
+export function useLiveUpdates(accountId: string | undefined): Date | null {
   const queryClient = useQueryClient();
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
 
   useEffect(() => {
-    if (!enabled) return;
+    if (!accountId) return;
     let source: EventSource | undefined;
     let debounce: ReturnType<typeof setTimeout> | undefined;
     let reopen: ReturnType<typeof setTimeout> | undefined;
@@ -49,7 +50,7 @@ export function useLiveUpdates(enabled: boolean): Date | null {
       clearTimeout(debounce);
       clearTimeout(reopen);
     };
-  }, [enabled, queryClient]);
+  }, [accountId, queryClient]);
 
   return updatedAt;
 }

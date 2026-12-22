@@ -929,3 +929,103 @@ td.bar-column {
   font-weight: 700;
   white-space: nowrap;
 }
+
+/* Geführte Demo: Regie-Leiste am unteren Rand; die Seite behält darunter genug Platz zum Scrollen */
+.demo-card {
+  border: 2px solid var(--navy);
+}
+
+.touring {
+  --tour-height: 17rem;
+  scroll-padding-block: 1rem var(--tour-height);
+}
+
+.touring body {
+  padding-bottom: var(--tour-height);
+}
+
+.tour-panel {
+  position: fixed;
+  z-index: 20;
+  inset: auto 0 0;
+  max-width: 52rem;
+  max-height: 60vh;
+  overflow-y: auto;
+  margin: 0 auto;
+  padding: 0.75rem 1rem;
+  border-top: 4px solid var(--accent);
+  background: var(--navy);
+  color: #fff;
+  box-shadow: 0 -4px 16px rgb(0 0 0 / 30%);
+}
+
+.tour-panel:focus {
+  outline: none;
+}
+
+.tour-panel p {
+  margin: 0;
+}
+
+.tour-progress,
+.tour-persona,
+.tour-keys,
+.tour-busy {
+  font-size: 0.875rem;
+}
+
+.tour-persona {
+  font-weight: 700;
+}
+
+.tour-caption {
+  min-height: 4.5em;
+  padding-block: 0.25rem;
+  font-size: 1.05rem;
+}
+
+.tour-problem {
+  padding: 0.25rem 0.75rem;
+  border-left: 4px solid var(--accent);
+  background: #fff;
+  color: var(--error);
+  font-weight: 600;
+}
+
+.tour-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding-block: 0.5rem;
+}
+
+.tour-controls button {
+  min-height: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  border: 1px solid #fff;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+}
+
+.tour-controls .tour-main {
+  background: #fff;
+  color: var(--navy);
+  font-weight: 700;
+}
+
+.tour-controls button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.tour-controls button:focus-visible {
+  outline-color: #fff;
+}
+
+@media (width < 40rem) {
+  .tour-wide-only {
+    display: none;
+  }
+}

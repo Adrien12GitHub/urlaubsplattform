@@ -38,6 +38,17 @@ export async function seedWeekendHamburg(db: Db, runner: ProcessRunner, now = ne
     db.trip.deleteMany({ where: { id: { in: previousIds } } }),
   ]);
 
+  return createWeekendHamburg(db, runner, SEED_TRIP_TITLE, now);
+}
+
+/** Legt eine weitere Reise in diesem Zustand an, ohne vorhandene anzurühren (auch für die geführte Demo). */
+export async function createWeekendHamburg(
+  db: Db,
+  runner: ProcessRunner,
+  title: string,
+  now = new Date(),
+): Promise<string> {
+  const lena = await requireActorByLogin(db, 'lena');
   const service = new TripService({ db, runner, clock: () => now });
   const friday = firstFridayAhead(todayIso(now), MIN_DAYS_AHEAD);
   const weekends = [0, 1, 2].map((n) => ({
@@ -47,7 +58,7 @@ export async function seedWeekendHamburg(db: Db, runner: ProcessRunner, now = ne
   const voteEndsAt = new Date(now.getTime() + VOTE_DAYS * 24 * 60 * 60 * 1000);
 
   const tripId = await service.create(lena, {
-    title: SEED_TRIP_TITLE,
+    title,
     destination: 'Hamburg',
     proposals: weekends,
     voteEndsAt: voteEndsAt.toISOString(),

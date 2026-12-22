@@ -63,7 +63,7 @@ function CaseView({ detail }: { detail: CaseDetail }) {
         {format.dateTime(detail.createdAt)}
       </p>
 
-      <div className="card">
+      <div className="card" data-tour="case-problem">
         <h2 className="small-heading">{t('case.problem')}</h2>
         <p className="problem-text">{detail.problem}</p>
         {detail.reportedBy && (
@@ -174,7 +174,7 @@ function CaseActions({ detail, declined }: { detail: CaseDetail; declined: CaseD
       <h2>{t('case.actions')}</h2>
       <div className="card action-bar">
         {detail.suggestions.map((suggestion) => (
-          <div key={suggestion.id} className="suggestion">
+          <div key={suggestion.id} className="suggestion" data-tour="suggestion">
             <p>
               <span aria-hidden="true">🤖 </span>
               <strong>{t('case.suggestion')}:</strong>{' '}
@@ -229,7 +229,11 @@ function CaseActions({ detail, declined }: { detail: CaseDetail; declined: CaseD
           </button>
         )}
         {detail.awaitingResolution && <p className="hint">{t('case.task10Hint')}</p>}
-        {message && <p role="status">{message}</p>}
+        {message && (
+          <p role="status" data-tour="case-message">
+            {message}
+          </p>
+        )}
         {(resend.isError || resolve.isError || accept.isError) && (
           <ErrorText error={resend.error ?? resolve.error ?? accept.error} />
         )}

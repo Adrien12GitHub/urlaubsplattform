@@ -37,7 +37,7 @@ export const mockPaymentRoutes: FastifyPluginAsync<{
 };
 
 /** Sofort (und abgewartet) oder – bei Fehler „verspätet“ – im Hintergrund nach der Verzögerung. */
-async function dispatchWebhooks(
+export async function dispatchWebhooks(
   app: FastifyInstance,
   result: MockPaymentResult,
   secret: string,

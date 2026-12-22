@@ -20,6 +20,8 @@ import { caseRoutes } from './cases/case-routes.ts';
 import { CaseService } from './cases/case-service.ts';
 import { dashboardRoutes } from './dashboard/dashboard-routes.ts';
 import { DashboardService } from './dashboard/dashboard-service.ts';
+import { demoRoutes } from './demo/demo-routes.ts';
+import { DemoService } from './demo/demo-service.ts';
 import { registerIdempotency } from './idempotency/idempotency.ts';
 import { meetingPointRoutes } from './meeting-point/meeting-point-routes.ts';
 import { MeetingPointService } from './meeting-point/meeting-point-service.ts';
@@ -44,7 +46,7 @@ export interface AppOptions {
   publicUrl: string;
   /** Verteiler für Echtzeit-Ereignisse; ohne Angabe bleiben die Ströme offen, aber still */
   realtime?: RealtimeHub;
-  /** Demo-Hilfen wie „Abfahrt simulieren“ (A10) */
+  /** Demo-Hilfen: geführte Tour, Zurücksetzen, „Abfahrt simulieren“ (A10, A49, A50) */
   demoMode?: boolean;
   /** Für Tests: feste Uhrzeit */
   clock?: () => Date;
@@ -113,6 +115,16 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   await app.register(eventRoutes, {
     db: options.db,
     hub: options.realtime ?? new RealtimeHub(options.db),
+  });
+  await app.register(demoRoutes, {
+    demo: new DemoService({
+      db: options.db,
+      runner: options.processRunner,
+      provider: options.paymentProvider,
+      ...(options.clock && { clock: options.clock }),
+    }),
+    demoMode: options.demoMode ?? false,
+    webhookSecret: options.webhookSecret,
   });
   await app.register(mockPaymentRoutes, {
     provider: options.paymentProvider,

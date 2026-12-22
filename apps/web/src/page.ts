@@ -24,6 +24,8 @@ export function useFocusOnNavigation(): void {
     lastPath.current = pathname;
     // Bei Zurück/Vor stellt der Browser die Scrollposition selbst wieder her.
     if (navigationType !== NavigationType.Pop) window.scrollTo(0, 0);
+    // In der geführten Demo bleibt der Fokus in der Regie-Leiste.
+    if (document.activeElement?.closest('[data-keep-focus]')) return;
     document.getElementById('main')?.focus({ preventScroll: true });
   }, [pathname, navigationType]);
 }

@@ -174,7 +174,11 @@ function Steps({ rows, selected, onSelect }: StepsProps) {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.step} className={row.bottleneck ? 'bottleneck' : undefined}>
+              <tr
+                key={row.step}
+                className={row.bottleneck ? 'bottleneck' : undefined}
+                data-tour={`step-${row.step}`}
+              >
                 <th scope="row">
                   <button
                     type="button"
@@ -229,7 +233,7 @@ function TripsInStep({ step }: { step: ProcessStepKey }) {
       {trips.data?.length === 0 && <p className="muted">{t('dashboard.noTrips')}</p>}
       <ul className="plain-list">
         {trips.data?.map((trip) => (
-          <li key={trip.id}>
+          <li key={trip.id} data-tour={`step-trip-${trip.id}`}>
             <Link to={`/trips/${trip.id}/process`}>
               {trip.title} #{trip.number}
             </Link>{' '}

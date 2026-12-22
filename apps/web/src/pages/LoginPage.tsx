@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { api, type Persona } from '../api.ts';
+import { DemoCard } from '../demo/DemoCard.tsx';
 import { usePageTitle } from '../page.ts';
 
 export function LoginPage() {
@@ -23,6 +24,7 @@ export function LoginPage() {
     <section className="page" aria-labelledby="login-title">
       <h1 id="login-title">{t('login.title')}</h1>
       <p>{t('login.intro')}</p>
+      <DemoCard />
       {login.isError && (
         <p role="alert" className="error">
           {t('login.failed')}

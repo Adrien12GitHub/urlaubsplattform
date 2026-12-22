@@ -169,7 +169,11 @@ function OfferCard({
   const usable = offer.guaranteed && !offer.outdated;
   const headingId = `offer-${offer.id}`;
   return (
-    <article className="card offer" aria-labelledby={headingId}>
+    <article
+      className="card offer"
+      data-tour={`offer-${offer.accommodation.name}`}
+      aria-labelledby={headingId}
+    >
       <h2 id={headingId} className="offer-title">
         {offer.accommodation.name}{' '}
         <span className="muted">

@@ -28,7 +28,7 @@ export function TripsPage() {
         <ul className="card-list">
           {trips.data.map((trip) => (
             <li key={trip.id}>
-              <Link className="card trip-card" to={`/trips/${trip.id}`}>
+              <Link className="card trip-card" data-tour={`trip-${trip.id}`} to={`/trips/${trip.id}`}>
                 <span className="trip-card-title">{trip.title}</span>
                 <span className="muted">
                   {trip.destination} · {t('trips.people', { count: trip.participantCount })}

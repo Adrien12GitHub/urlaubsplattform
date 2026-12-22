@@ -85,7 +85,7 @@ function CaseTable({ rows }: { rows: CaseRow[] }) {
         </thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.id}>
+            <tr key={row.id} data-tour={`case-${row.trip.id}`}>
               <td>
                 <Link to={`/cases/${row.id}`}>#{row.number}</Link>
               </td>

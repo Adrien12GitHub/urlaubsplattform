@@ -55,7 +55,7 @@ export function PayPage() {
         </p>
       )}
       {link.data && pay.data && (
-        <div className="card" role="status">
+        <div className="card" role="status" data-tour={`pay-${pay.data.outcome}`}>
           <h2 className="now-title">
             <span aria-hidden="true">{pay.data.outcome === 'succeeded' ? '✓ ' : '✗ '}</span>
             {pay.data.outcome === 'succeeded' ? t('pay.succeeded') : t('pay.declined')}
@@ -72,7 +72,7 @@ export function PayPage() {
         </div>
       )}
       {link.data && !pay.data && link.data.open && (
-        <form className="card" onSubmit={submit}>
+        <form className="card" data-tour="pay-form" onSubmit={submit}>
           <p className="muted">{link.data.description}</p>
           <p className="offer-price">
             <strong>{format.money(link.data.amountCents)}</strong>
@@ -116,7 +116,7 @@ export function PayPage() {
                 : t('app.error')}
             </p>
           )}
-          <button type="submit" className="primary" disabled={pay.isPending}>
+          <button type="submit" className="primary" data-tour="pay-submit" disabled={pay.isPending}>
             {t('pay.submit', { amount: format.money(link.data.amountCents) })}
           </button>
         </form>

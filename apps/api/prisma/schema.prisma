@@ -123,6 +123,8 @@ model Trip {
   /// Erinnerung so viele Minuten vor der Treffzeit; null = keine
   meetingReminderMinutes Int?            @map("meeting_reminder_minutes")
   meetingPointSentAt     DateTime?       @map("meeting_point_sent_at")
+  /// Nur bei Reisen der geführten Demo gesetzt; sie werden nach einem Tag gelöscht (A49)
+  tourStartedAt          DateTime?       @map("tour_started_at")
   /// Zählt jede verschickte Fassung; „gelesen“ und E-Mails beziehen sich immer auf genau eine
   meetingPointRevision   Int             @default(0) @map("meeting_point_revision")
   createdAt              DateTime        @default(now()) @map("created_at")

@@ -112,7 +112,13 @@ function History({ entries }: { entries: TripProcess['history'] }) {
   return (
     <>
       <h2 id="audit-title">{t('process.history')}</h2>
-      <div className="table-scroll" role="region" aria-labelledby="audit-title" tabIndex={0}>
+      <div
+        className="table-scroll"
+        data-tour="process-history"
+        role="region"
+        aria-labelledby="audit-title"
+        tabIndex={0}
+      >
         <table className="data-table" aria-labelledby="audit-title">
           <thead>
             <tr>

@@ -108,7 +108,7 @@ function MeetingPointForm({ trip, train, departureDate }: FormProps) {
           platform: train.platform,
         })}
       </p>
-      <form ref={formRef} className="form" noValidate onSubmit={submit}>
+      <form ref={formRef} className="form" data-tour="meeting-form" noValidate onSubmit={submit}>
         <Field
           id="meeting-place"
           label={t('meetingPoint.place')}

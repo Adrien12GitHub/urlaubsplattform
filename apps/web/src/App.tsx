@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LANGUAGES, type Language } from '@urlaub/domain';
-import { useEffect } from 'react';
+import { Fragment, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Routes } from 'react-router';
 import { api, ApiError } from './api.ts';
+import { DemoProvider } from './demo/DemoTour.tsx';
 import { useFormat } from './format.ts';
 import { setLanguage } from './i18n.ts';
 import { useLiveUpdates } from './live.ts';
@@ -41,7 +42,7 @@ export function App() {
   const { t } = useTranslation();
   const me = useCurrentUser();
   const format = useFormat();
-  const updatedAt = useLiveUpdates(Boolean(me.data));
+  const updatedAt = useLiveUpdates(me.data?.id);
   useFocusOnNavigation();
 
   // Nach der Anmeldung gilt die Sprache der Person (Sofía: Englisch).
@@ -50,11 +51,11 @@ export function App() {
   }, [me.data]);
 
   return (
-    <>
+    <DemoProvider>
       <a className="skip-link" href="#main">
         {t('app.skipToContent')}
       </a>
-      <header className="app-header">
+      <header className="app-header" data-user={me.data?.login}>
         <span className="app-name">{t('app.name')}</span>
         <span className="header-actions">
           <LanguageSwitch />
@@ -71,39 +72,42 @@ export function App() {
         ) : me.isError ? (
           <p role="alert">{t('app.error')}</p>
         ) : (
-          <Routes>
-            {/* Zahlseite des simulierten Zahlungsdienstes: ohne Anmeldung, berechtigt ist der Link */}
-            <Route path="/pay/:linkId" element={<PayPage />} />
-            <Route path="/login" element={me.data ? <Navigate to="/" replace /> : <LoginPage />} />
-            {!me.data && <Route path="*" element={<Navigate to="/login" replace />} />}
-            {me.data && me.data.globalRole === null && (
-              <>
-                <Route path="/" element={<TripsPage />} />
-                <Route path="/trips/new" element={<NewTripPage />} />
-                <Route path="/trips/:tripId" element={<TripPage />} />
-                <Route path="/trips/:tripId/vote" element={<VotePage />} />
-                <Route path="/trips/:tripId/offers" element={<OffersPage />} />
-                <Route path="/trips/:tripId/meeting-point" element={<MeetingPointPage />} />
-              </>
-            )}
-            {me.data && me.data.globalRole !== null && (
-              <>
-                <Route path="/" element={<HomePage user={me.data} />} />
-                <Route path="/cases" element={<CasesPage />} />
-                <Route path="/cases/:caseId" element={<CasePage />} />
-                <Route path="/approvals" element={<ApprovalsPage />} />
-                <Route path="/trips/:tripId/process" element={<ProcessPage />} />
-                {me.data.globalRole === 'BOOKING_LEAD' && (
-                  <Route path="/dashboard" element={<DashboardPage />} />
-                )}
-                <Route path="/trips/:tripId" element={<TripPage />} />
-              </>
-            )}
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          // Neue Person, neue Seite: Eingaben und Daten der vorigen dürfen nicht stehen bleiben.
+          <Fragment key={me.data?.id}>
+            <Routes>
+              {/* Zahlseite des simulierten Zahlungsdienstes: ohne Anmeldung, berechtigt ist der Link */}
+              <Route path="/pay/:linkId" element={<PayPage />} />
+              <Route path="/login" element={me.data ? <Navigate to="/" replace /> : <LoginPage />} />
+              {!me.data && <Route path="*" element={<Navigate to="/login" replace />} />}
+              {me.data && me.data.globalRole === null && (
+                <>
+                  <Route path="/" element={<TripsPage />} />
+                  <Route path="/trips/new" element={<NewTripPage />} />
+                  <Route path="/trips/:tripId" element={<TripPage />} />
+                  <Route path="/trips/:tripId/vote" element={<VotePage />} />
+                  <Route path="/trips/:tripId/offers" element={<OffersPage />} />
+                  <Route path="/trips/:tripId/meeting-point" element={<MeetingPointPage />} />
+                </>
+              )}
+              {me.data && me.data.globalRole !== null && (
+                <>
+                  <Route path="/" element={<HomePage user={me.data} />} />
+                  <Route path="/cases" element={<CasesPage />} />
+                  <Route path="/cases/:caseId" element={<CasePage />} />
+                  <Route path="/approvals" element={<ApprovalsPage />} />
+                  <Route path="/trips/:tripId/process" element={<ProcessPage />} />
+                  {me.data.globalRole === 'BOOKING_LEAD' && (
+                    <Route path="/dashboard" element={<DashboardPage />} />
+                  )}
+                  <Route path="/trips/:tripId" element={<TripPage />} />
+                </>
+              )}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Fragment>
         )}
       </main>
-    </>
+    </DemoProvider>
   );
 }
 

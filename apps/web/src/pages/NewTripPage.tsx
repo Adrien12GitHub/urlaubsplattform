@@ -97,7 +97,7 @@ export function NewTripPage() {
         ‹ {t('trips.title')}
       </Link>
       <h1 id="new-trip-title">{t('newTrip.title')}</h1>
-      <form ref={formRef} onSubmit={submit} noValidate className="form">
+      <form data-tour="new-trip" ref={formRef} onSubmit={submit} noValidate className="form">
         <Field id="title" label={t('newTrip.tripName')} error={errors['title']}>
           {(p) => <input {...p} value={draft.title} onChange={(e) => update({ title: e.target.value })} />}
         </Field>

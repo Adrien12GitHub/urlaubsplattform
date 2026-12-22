@@ -65,6 +65,22 @@ Statusansicht und **M5 Freigabe** (schließt die Lücke aus der Rechte-Matrix, S
 - Leer: Reise ohne offene Aufgabe für mich → „Gerade ist nichts zu tun. Wir melden uns.“
 - Echtzeit: Änderungen erscheinen sofort; Screenreader bekommen sie über eine `aria-live="polite"`-Region.
 
+## Geführte Demo (nur mit `DEMO_MODE`)
+
+Start auf der Anmeldeseite. 22 Schritte in vier Kapiteln (Reise planen, Zahlungsfehler, Fall bearbeiten, Buchung
+abschließen) laufen über die echten Ansichten; die Regie-Leiste am unteren Rand zeigt Untertitel, Persona und
+Steuerung. Sie bleibt in der Sprache, in der die Demo gestartet wurde, auch in Sofías englischer Ansicht.
+
+| Taste     | Wirkung                                                               |
+| --------- | --------------------------------------------------------------------- |
+| → / ←     | weiter (kürzt den Untertitel ab) / zurück (ansehen, nicht rückgängig) |
+| Leertaste | Pause; danach geht es nur mit → weiter, gut für eigene Erklärungen    |
+| M / F     | Ton an oder aus / Vollbild                                            |
+| Esc       | Demo beenden, die aktuelle Ansicht bleibt offen                       |
+
+Klappt ein Schritt nicht, hält die Demo an und bietet „Nochmal versuchen“ an. Ein Neuladen setzt sie beim selben
+Schritt angehalten fort.
+
 ## Prüfung der Barrierefreiheit
 
 Der E2E-Test prüft jede Maske mit axe (WCAG 2.2, Stufen A und AA) auf Smartphone und Desktop, Maske 3 wird dabei mit

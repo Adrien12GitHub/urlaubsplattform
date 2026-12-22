@@ -62,7 +62,9 @@ function TripView({ trip }: { trip: TripDetail }) {
         </p>
       )}
 
-      <Milestones status={trip.status} />
+      <div data-tour={`trip-${trip.status}`}>
+        <Milestones status={trip.status} />
+      </div>
       <NowCard trip={trip} />
 
       {trip.meetingPoint && <MeetingPointCard trip={trip} />}
@@ -145,7 +147,7 @@ function PaymentNow({ trip }: { trip: TripDetail }) {
   }
   if (mine.status === 'OPEN' && mine.payUrl && trip.can['payment.pay']) {
     return (
-      <a className="primary" href={mine.payUrl}>
+      <a className="primary" data-tour="pay-now" href={mine.payUrl}>
         {t('payments.payNow', { amount: format.money(mine.amountCents) })}
       </a>
     );
@@ -165,7 +167,12 @@ function Payments({ trip }: { trip: TripDetail }) {
   return (
     <>
       <h2>{t('payments.title')}</h2>
-      <div className="card" aria-live="polite">
+      <div
+        className="card"
+        aria-live="polite"
+        data-tour="payments"
+        data-paid={trip.payments?.filter((p) => p.status === 'PAID').length}
+      >
         {mine && (
           <p>
             <strong>{t('payments.myShare')}:</strong> {format.money(mine.amountCents)} ·{' '}
@@ -216,7 +223,6 @@ function PaymentStatusText({ status }: { status: keyof typeof PAYMENT_SYMBOL }) 
   );
 }
 
-/** Gewähltes Angebot und Buchungsstand – Mitreisende sehen Status und Tickets, keine Beträge (¹⁰). */
 /** „Problem melden“ – Kund:innen sehen danach nur „Wir kümmern uns“, nie Notizen oder Fallinhalt */
 function ReportProblem({ trip }: { trip: TripDetail }) {
   const { t } = useTranslation();
@@ -240,7 +246,7 @@ function ReportProblem({ trip }: { trip: TripDetail }) {
 
   if (trip.myReport?.status === 'OPEN') {
     return (
-      <div className="card report-status" role="status">
+      <div className="card report-status" role="status" data-tour="report-open">
         <h2 className="now-title">
           <span aria-hidden="true">🛟 </span>
           {t('report.onItTitle')}
@@ -258,7 +264,7 @@ function ReportProblem({ trip }: { trip: TripDetail }) {
         </p>
       )}
       {trip.can['case.report'] && (
-        <details className="inline-form">
+        <details className="inline-form" data-tour="report">
           <summary>{t('report.title')}</summary>
           <form onSubmit={submit} noValidate className="form">
             <Field id="report-problem" label={t('report.label')} hint={t('report.hint')} error={error}>
@@ -276,6 +282,7 @@ function ReportProblem({ trip }: { trip: TripDetail }) {
   );
 }
 
+/** Gewähltes Angebot und Buchungsstand – Mitreisende sehen Status und Tickets, keine Beträge (¹⁰). */
 function ChosenTrip({ trip }: { trip: TripDetail }) {
   const { t } = useTranslation();
   const format = useFormat();

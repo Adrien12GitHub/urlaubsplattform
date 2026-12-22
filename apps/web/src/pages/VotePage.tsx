@@ -145,7 +145,7 @@ function DatesStep({
   return (
     <>
       <p>{t('vote.datesIntro')}</p>
-      <fieldset className="choices">
+      <fieldset className="choices" data-tour="vote-dates">
         <legend className="visually-hidden">{t('vote.steps.dates')}</legend>
         {proposals.map((proposal) => (
           <div key={proposal.id} className="choice-row">
@@ -183,10 +183,21 @@ function DatesStep({
       </fieldset>
       {!readOnly && (
         <>
-          <button type="button" className="primary" disabled={save.isPending} onClick={() => save.mutate()}>
+          <button
+            data-tour="vote-save"
+            type="button"
+            className="primary"
+            disabled={save.isPending}
+            onClick={() => save.mutate()}
+          >
             {t('vote.saveDates')}
           </button>
-          <p role="status" aria-live="polite" className="success">
+          <p
+            role="status"
+            aria-live="polite"
+            className="success"
+            data-tour={saved ? 'vote-saved' : undefined}
+          >
             {saved ? t('vote.saved') : ''}
           </p>
           {save.isError && <ErrorText error={save.error} />}
@@ -390,7 +401,7 @@ function OrganizerPanel({ trip, proposals }: { trip: TripDetail; proposals: Prop
   });
 
   return (
-    <section className="card organizer" aria-labelledby="organizer-title">
+    <section className="card organizer" data-tour="vote-close-panel" aria-labelledby="organizer-title">
       <h2 id="organizer-title">{t('vote.organizerTitle')}</h2>
       {trip.can['vote.close'] && (
         <>
@@ -410,6 +421,7 @@ function OrganizerPanel({ trip, proposals }: { trip: TripDetail; proposals: Prop
           <button
             type="button"
             className="primary"
+            data-tour="vote-close"
             disabled={close.isPending || !proposalId}
             onClick={() => close.mutate()}
           >
