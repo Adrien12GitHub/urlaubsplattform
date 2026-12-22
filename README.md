@@ -55,6 +55,13 @@ wiederholt gescheiterte Partner-Aufträge einmal, übergibt liegengebliebene Zah
 abgelehnter Zahlung „Zahlungslink neu senden“ vor – gesendet wird erst, wenn Mara auf **Übernehmen** klickt. Die Regeln
 stehen in `packages/domain/src/agent.ts`, seine Rechte in `policy/agent-policy.ts`; jede Aktion steht im AuditLog.
 
+**Dashboard (Katrin):** Reisen und Verweildauer je Prozessschritt mit Engpass, Anteil erfolgreicher Zahlungen, Dauer
+bis zur Buchungsbestätigung und offene Ausnahmen. Ein Klick auf einen Schritt führt zu den Reisen und weiter zum
+Einzelfall mit BPMN-Diagramm und AuditLog. `pnpm db:seed` legt dafür Vergleichsreisen an.
+
+**Echtzeit:** Alle Ansichten aktualisieren sich ohne Neuladen (Server-Sent Events, `/api/events`). Übertragen wird nur,
+welche Reise sich geändert hat. Das BPMN-Logo im Diagramm muss laut Lizenz von `bpmn-js` sichtbar bleiben.
+
 ## Prüfen
 
 ```powershell

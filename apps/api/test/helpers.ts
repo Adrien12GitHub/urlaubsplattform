@@ -10,6 +10,7 @@ import { BookingAgent } from '../src/agent/booking-agent.ts';
 import { CaseService } from '../src/cases/case-service.ts';
 import { openCaseOnFinalFailure } from '../src/cases/case-records.ts';
 import type { MockPartnerGateway, PartnerGateway } from '../src/partners/partner-gateway.ts';
+import type { RealtimeHub } from '../src/realtime/realtime-hub.ts';
 import { createProcessRunner } from '../src/process/create-runner.ts';
 import type { ProcessRunner } from '../src/process/process-runner.ts';
 
@@ -31,6 +32,7 @@ export interface TestAppOptions {
   webDistDir?: string;
   partners?: PartnerGateway;
   paymentProvider?: MockPaymentProvider;
+  realtime?: RealtimeHub;
 }
 
 export async function testApp(db: Db, options: TestAppOptions = {}): Promise<FastifyInstance> {
@@ -45,6 +47,7 @@ export async function testApp(db: Db, options: TestAppOptions = {}): Promise<Fas
     paymentProvider: options.paymentProvider ?? testPaymentProvider(db),
     webhookSecret: TEST_WEBHOOK_SECRET,
     publicUrl: TEST_PUBLIC_URL,
+    ...(options.realtime && { realtime: options.realtime }),
     ...(options.partners && { partners: options.partners }),
     ...(options.clock && { clock: options.clock }),
   });

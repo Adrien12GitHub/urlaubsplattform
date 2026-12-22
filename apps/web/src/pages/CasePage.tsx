@@ -8,9 +8,6 @@ import { Field } from '../components/Field.tsx';
 import { useFormat } from '../format.ts';
 import { CaseStatusText } from './CasesPage.tsx';
 
-/** Solange Aufgabe 10 offen ist, kann eine Zahlung jederzeit eintreffen (Echtzeit per SSE: Scheibe 7). */
-const POLL_MS = 3_000;
-
 function errorText(t: (key: string) => string, error: unknown): string {
   return error instanceof ApiError && error.code ? t(`errors.${error.code}`) : t('app.error');
 }
@@ -22,7 +19,6 @@ export function CasePage() {
   const detail = useQuery({
     queryKey: ['case', caseId],
     queryFn: () => api.supportCase(caseId),
-    refetchInterval: (query) => (query.state.data?.status !== 'RESOLVED' ? POLL_MS : false),
   });
 
   if (detail.isPending) return <p role="status">{t('app.loading')}</p>;
@@ -60,6 +56,8 @@ function CaseView({ detail }: { detail: CaseDetail }) {
         <Link to={`/trips/${detail.trip.id}`}>
           {detail.trip.title} #{detail.trip.number}
         </Link>
+        {' · '}
+        <Link to={`/trips/${detail.trip.id}/process`}>{t('case.process')}</Link>
       </p>
       <p>
         <CaseStatusText status={detail.status} /> · {t(`caseSources.${detail.source}`)} ·{' '}

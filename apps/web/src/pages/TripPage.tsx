@@ -11,32 +11,11 @@ import { useFormat } from '../format.ts';
 /** Eine Reise braucht mindestens zwei Teilnehmende (02-domaenenmodell.md); der Server prüft das ebenfalls. */
 const MIN_PARTICIPANTS = 2;
 
-/** Solange die Plattform im Hintergrund arbeitet, fragt die Ansicht regelmäßig nach (Echtzeit per SSE: Scheibe 7). */
-const BACKGROUND_POLL_MS = 2_000;
-
-/** Buchungen angefragt, Zahlungen laufen oder Bestätigung steht aus */
-function platformBusy(trip: TripDetail): boolean {
-  if (!trip.chosenOffer) return false;
-  return (
-    trip.bookings.length < 2 ||
-    trip.currentStep?.key === 'payment' ||
-    trip.currentStep?.key === 'resolveCase' ||
-    (trip.status === 'BOOKED' && trip.bookings.some((b) => b.status === 'RESERVED'))
-  );
-}
-
 /** Status als Text und Symbol – nie nur Farbe */
 const PAYMENT_SYMBOL = { OPEN: '○', PAID: '✓', DECLINED: '✗' } as const;
 
 export function useTrip(tripId: string) {
-  return useQuery({
-    queryKey: ['trip', tripId],
-    queryFn: () => api.trip(tripId),
-    refetchInterval: (query) => {
-      const trip = query.state.data;
-      return trip && platformBusy(trip) ? BACKGROUND_POLL_MS : false;
-    },
-  });
+  return useQuery({ queryKey: ['trip', tripId], queryFn: () => api.trip(tripId) });
 }
 
 /** Statusansicht „Unsere Reise“ (05-masken.md): Meilensteine, „Jetzt dran“, Teilnehmende, Verlauf. */

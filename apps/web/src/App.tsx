@@ -4,15 +4,19 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, Route, Routes } from 'react-router';
 import { api, ApiError } from './api.ts';
+import { useFormat } from './format.ts';
 import { setLanguage } from './i18n.ts';
+import { useLiveUpdates } from './live.ts';
 import { ApprovalsPage } from './pages/ApprovalsPage.tsx';
 import { CasePage } from './pages/CasePage.tsx';
 import { CasesPage } from './pages/CasesPage.tsx';
+import { DashboardPage } from './pages/DashboardPage.tsx';
 import { BackofficeNav, HomePage } from './pages/HomePage.tsx';
 import { LoginPage } from './pages/LoginPage.tsx';
 import { NewTripPage } from './pages/NewTripPage.tsx';
 import { OffersPage } from './pages/OffersPage.tsx';
 import { PayPage } from './pages/PayPage.tsx';
+import { ProcessPage } from './pages/ProcessPage.tsx';
 import { TripPage } from './pages/TripPage.tsx';
 import { TripsPage } from './pages/TripsPage.tsx';
 import { VotePage } from './pages/VotePage.tsx';
@@ -34,6 +38,8 @@ export function useCurrentUser() {
 export function App() {
   const { t } = useTranslation();
   const me = useCurrentUser();
+  const format = useFormat();
+  const updatedAt = useLiveUpdates(Boolean(me.data));
 
   // Nach der Anmeldung gilt die Sprache der Person (Sofía: Englisch).
   useEffect(() => {
@@ -53,6 +59,9 @@ export function App() {
         </span>
       </header>
       {me.data?.globalRole && <BackofficeNav user={me.data} />}
+      <p className="visually-hidden" aria-live="polite">
+        {updatedAt && t('app.updated', { time: format.time(updatedAt.toISOString()) })}
+      </p>
       <main id="main" tabIndex={-1}>
         {me.isPending ? (
           <p role="status">{t('app.loading')}</p>
@@ -79,6 +88,10 @@ export function App() {
                 <Route path="/cases" element={<CasesPage />} />
                 <Route path="/cases/:caseId" element={<CasePage />} />
                 <Route path="/approvals" element={<ApprovalsPage />} />
+                <Route path="/trips/:tripId/process" element={<ProcessPage />} />
+                {me.data.globalRole === 'BOOKING_LEAD' && (
+                  <Route path="/dashboard" element={<DashboardPage />} />
+                )}
                 <Route path="/trips/:tripId" element={<TripPage />} />
               </>
             )}

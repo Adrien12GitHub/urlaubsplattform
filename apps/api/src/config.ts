@@ -7,6 +7,8 @@ const ConfigSchema = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().positive().default(3000),
     DATABASE_URL: z.string().min(1, 'DATABASE_URL fehlt'),
+    /** Direkte Verbindung für Echtzeit (LISTEN), nur nötig, wenn DATABASE_URL über einen Pooler läuft (Neon) */
+    DATABASE_DIRECT_URL: z.string().optional(),
     SESSION_SECRET: z.string().min(16, 'SESSION_SECRET muss mindestens 16 Zeichen haben'),
     /** Verzeichnis mit dem gebauten Frontend; live liefert die API es mit aus. */
     WEB_DIST_DIR: z.string().optional(),

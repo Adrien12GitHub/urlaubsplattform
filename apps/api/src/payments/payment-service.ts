@@ -48,6 +48,14 @@ export class PaymentService {
             },
           });
           if (count === 0) throw new ProcessConflictError();
+          await tx.paymentAttempt.create({
+            data: {
+              paymentId: payment.id,
+              method: event.method,
+              succeeded: target === 'PAID',
+              createdAt: this.#clock(),
+            },
+          });
           tripId = payment.tripId;
         }
         await appendAudit(tx, {

@@ -359,6 +359,7 @@ export class TripService {
   async delete(actor: RequestActor, tripId: string): Promise<void> {
     const trip = await this.#access.authorize(actor, tripId, 'trip.delete');
     await this.#db.$transaction(async (tx) => {
+      const travelers = await tx.participation.findMany({ where: { tripId }, select: { travelerId: true } });
       const { count } = await tx.trip.deleteMany({ where: { id: tripId, status: trip.status } });
       if (count === 0) throw new ProcessConflictError();
       await tx.processInstance.deleteMany({ where: { businessKey: tripId } });
@@ -370,6 +371,7 @@ export class TripService {
         action: 'trip.deleted',
         entityType: 'Trip',
         entityId: tripId,
+        formerTravelerIds: travelers.map((t) => t.travelerId),
       });
     });
   }
@@ -430,6 +432,7 @@ export class TripService {
         entityType: 'Participation',
         entityId: target.id,
         details: { name: target.traveler.name },
+        formerTravelerIds: [target.travelerId],
       });
     });
   }

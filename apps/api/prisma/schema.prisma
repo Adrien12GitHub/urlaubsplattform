@@ -81,8 +81,25 @@ model ProcessInstance {
   timerDueAt  DateTime? @map("timer_due_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
 
+  stepLog     ProcessStepLog[]
+
   @@index([timerDueAt])
   @@map("process_instance")
+}
+
+/// Schrittverlauf je Reise für Dashboard und Einzelfall: wann wurde ein BPMN-Schritt betreten und verlassen?
+model ProcessStepLog {
+  id         String          @id @default(uuid()) @db.Uuid
+  instanceId String          @map("instance_id") @db.Uuid
+  instance   ProcessInstance @relation(fields: [instanceId], references: [id], onDelete: Cascade)
+  /// ID des BPMN-Elements
+  elementId  String          @map("element_id")
+  enteredAt  DateTime        @default(now()) @map("entered_at")
+  leftAt     DateTime?       @map("left_at")
+
+  @@index([instanceId, elementId])
+  @@index([leftAt])
+  @@map("process_step_log")
 }
 
 /// Reise (Bewegungsdaten). Hinreise/Rückreise stehen erst fest, wenn die Abstimmung geschlossen ist.
@@ -317,9 +334,23 @@ model Payment {
   traveler       Traveler       @relation(fields: [travelerId], references: [id])
 
   suggestions AgentSuggestion[]
+  attempts    PaymentAttempt[]
 
   @@unique([tripId, travelerId])
   @@map("payment")
+}
+
+/// Abgeschlossener Zahlungsversuch – nur für die Kennzahl „Anteil erfolgreicher Zahlungen“, nicht im AuditLog
+model PaymentAttempt {
+  id        String        @id @default(uuid()) @db.Uuid
+  paymentId String        @map("payment_id") @db.Uuid
+  payment   Payment       @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  method    PaymentMethod
+  succeeded Boolean
+  createdAt DateTime      @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("payment_attempt")
 }
 
 enum MockPaymentLinkStatus {

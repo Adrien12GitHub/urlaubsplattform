@@ -4,7 +4,8 @@
     "skipToContent": "Skip to content",
     "language": "Language",
     "loading": "Loading …",
-    "error": "Something went wrong. Please try again."
+    "error": "Something went wrong. Please try again.",
+    "updated": "View updated at {{time}}"
   },
   "login": {
     "title": "Sign in",
@@ -373,7 +374,8 @@
     "history": "History (audit log)",
     "suggestion": "Agent suggestion",
     "acceptSuggestion": "Accept",
-    "acceptSuggestionFor": "Accept: resend payment link to {{name}}"
+    "acceptSuggestionFor": "Accept: resend payment link to {{name}}",
+    "process": "Process and history"
   },
   "caseStatus": {
     "OPEN": "Open",
@@ -485,5 +487,70 @@
     "agent": {
       "suggested": "suggested a new payment link"
     }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "asOf": "As of {{time}}",
+    "range": "Period",
+    "lastDays": "last {{count}} days",
+    "paymentSuccess": "Successful payments",
+    "attempts": "{{succeeded}} of {{count}} payment attempts",
+    "confirmation": "Time to booking confirmation",
+    "confirmationHint": "Median from choosing an offer to “Trip booked”",
+    "average": "Average: {{value}}",
+    "booked": "Booked: {{count}}",
+    "inProgress": "Still in progress: {{count}}",
+    "target": "Target {{value}}",
+    "belowTarget": "below target",
+    "overTarget": "over target",
+    "onTarget": "on target",
+    "steps": "Trips per process step",
+    "stepsHint": "Time in step: average of the steps completed in this period. Select a step to see its trips.",
+    "step": "Step",
+    "tripsNow": "Trips now",
+    "averageStay": "Avg. time in step",
+    "bottleneck": "Bottleneck",
+    "tripsInStep": "Trips in “{{step}}”",
+    "noTrips": "No trip is in this step right now.",
+    "since": "since {{date}}",
+    "exceptions": "Open exceptions ({{count}})",
+    "noExceptions": "No open exceptions",
+    "kind": "Type",
+    "approval": "Approval",
+    "action": "Action",
+    "decide": "Decide",
+    "decideFor": "Decide: {{trip}}",
+    "view": "View",
+    "viewFor": "View: {{trip}}",
+    "stepNames": {
+      "vote": "1–4 · Vote on dates",
+      "compareOffers": "5 · Compare offers",
+      "booking": "6–7 · Book accommodation and train",
+      "payment": "Handle payment",
+      "resolveCase": "10 · Resolve failed booking",
+      "meetingPoint": "8 · Set meeting point",
+      "meet": "9 · Meet at the station"
+    }
+  },
+  "process": {
+    "back": "Back to overview",
+    "activeStep": "Active step: {{step}}",
+    "finished": "Process completed",
+    "openTrip": "View trip",
+    "diagram": "BPMN diagram “Plan and book a holiday trip”. The active step is named above and in the table below.",
+    "here": "Now here",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomFit": "Show all",
+    "stays": "Steps of this trip",
+    "entered": "Entered",
+    "left": "Left",
+    "stillHere": "here now",
+    "duration": "Duration",
+    "history": "History (audit log)",
+    "when": "When",
+    "who": "Who",
+    "what": "What",
+    "change": "Before → after"
   }
 }

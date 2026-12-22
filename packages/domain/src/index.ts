@@ -13,3 +13,5 @@ export * from './support-cases.ts';
 export * from './policy/case-policy.ts';
 export * from './agent.ts';
 export * from './policy/agent-policy.ts';
+export * from './dashboard.ts';
+export * from './policy/process-policy.ts';

@@ -18,6 +18,10 @@ import { paymentRoutes } from './payments/payment-routes.ts';
 import { PaymentService } from './payments/payment-service.ts';
 import { caseRoutes } from './cases/case-routes.ts';
 import { CaseService } from './cases/case-service.ts';
+import { dashboardRoutes } from './dashboard/dashboard-routes.ts';
+import { DashboardService } from './dashboard/dashboard-service.ts';
+import { eventRoutes } from './realtime/event-routes.ts';
+import { RealtimeHub } from './realtime/realtime-hub.ts';
 
 export interface AppOptions {
   db: Db;
@@ -35,6 +39,8 @@ export interface AppOptions {
   webhookSecret: string;
   /** Öffentliche Adresse der Oberfläche (Zahlungslinks) */
   publicUrl: string;
+  /** Verteiler für Echtzeit-Ereignisse; ohne Angabe bleiben die Ströme offen, aber still */
+  realtime?: RealtimeHub;
   /** Für Tests: feste Uhrzeit */
   clock?: () => Date;
 }
@@ -85,6 +91,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     ...(options.clock && { clock: options.clock }),
   });
   await app.register(caseRoutes, { db: options.db, cases });
+  const dashboard = new DashboardService({ db: options.db, ...(options.clock && { clock: options.clock }) });
+  await app.register(dashboardRoutes, { db: options.db, dashboard });
+  await app.register(eventRoutes, {
+    db: options.db,
+    hub: options.realtime ?? new RealtimeHub(options.db),
+  });
   await app.register(mockPaymentRoutes, {
     provider: options.paymentProvider,
     webhookSecret: options.webhookSecret,

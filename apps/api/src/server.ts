@@ -15,6 +15,8 @@ import { BookingAgent, startBookingAgent } from './agent/booking-agent.ts';
 import { CaseService } from './cases/case-service.ts';
 import { openCaseOnFinalFailure } from './cases/case-records.ts';
 import { openCaseOnDeadline } from './cases/deadline.ts';
+import { startChangeListener } from './realtime/change-listener.ts';
+import { RealtimeHub } from './realtime/realtime-hub.ts';
 
 const config = loadConfig();
 const db = createDb(config.DATABASE_URL);
@@ -28,6 +30,8 @@ const paymentProvider = new MockPaymentProvider({
 });
 const webhookSecret = webhookSecretOrRandom(config.PAYMENT_WEBHOOK_SECRET);
 
+const realtime = new RealtimeHub(db);
+
 const app = await buildApp({
   db,
   sessionSecret: config.SESSION_SECRET,
@@ -39,8 +43,14 @@ const app = await buildApp({
   paymentProvider,
   webhookSecret,
   publicUrl: config.PUBLIC_URL,
+  realtime,
 });
 
+const stopChangeListener = await startChangeListener(
+  config.DATABASE_DIRECT_URL ?? config.DATABASE_URL,
+  realtime,
+  app.log,
+);
 const stopTimerJob = startTimerJob(processRunner, app.log, undefined, openCaseOnDeadline);
 const stopOutboxWorker = startOutboxWorker(
   new OutboxWorker({
@@ -76,6 +86,7 @@ const shutdown = async () => {
   stopTimerJob();
   stopOutboxWorker();
   await app.close();
+  await stopChangeListener();
   await db.$disconnect();
   process.exit(0);
 };

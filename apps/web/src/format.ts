@@ -13,7 +13,23 @@ export function useFormat() {
   const dateTime = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
   const time = new Intl.DateTimeFormat(locale, { timeStyle: 'short' });
   const money = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' });
+  const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 });
+  const unit = (value: number, name: 'minute' | 'hour' | 'day', digits: number) =>
+    new Intl.NumberFormat(locale, {
+      style: 'unit',
+      unit: name,
+      unitDisplay: name === 'day' ? 'long' : 'short',
+      maximumFractionDigits: digits,
+    }).format(value);
   return {
+    percent: (share: number) => percent.format(share),
+    /** Dauer in der passenden Einheit: Minuten, Stunden, ab zwei Tagen Tage */
+    duration: (ms: number) => {
+      const minutes = ms / 60_000;
+      if (minutes < 60) return unit(minutes, 'minute', 0);
+      if (minutes < 48 * 60) return unit(minutes / 60, 'hour', 0);
+      return unit(minutes / (24 * 60), 'day', 1);
+    },
     day: (iso: string) => day.format(new Date(`${iso}T00:00:00Z`)),
     range: (start: string, end: string) =>
       `${day.format(new Date(`${start}T00:00:00Z`))} – ${day.format(new Date(`${end}T00:00:00Z`))}`,

@@ -1,6 +1,11 @@
 import type {
   BookingStatus,
   CaseSource,
+  ConfirmationTime,
+  DashboardRange,
+  PaymentSuccess,
+  ProcessStepKey,
+  StepStatistic,
   ServiceKind,
   CreateTripInput,
   CurrentStep,
@@ -241,6 +246,43 @@ export interface CaseDetail extends CaseRow {
   can: Record<'note' | 'resolve' | 'resendLink' | 'requestApproval' | 'acceptSuggestion', boolean>;
 }
 
+interface TripRef {
+  id: string;
+  number: number;
+  title: string;
+  destination: string;
+  departureDate: string | null;
+}
+
+export type OpenException = { id: string; caseNumber: number; since: string; trip: TripRef } & (
+  { kind: 'approval' } | { kind: 'case'; status: CaseStatus; source: CaseSource }
+);
+
+/** Dashboard der Prozessverantwortung */
+export interface Dashboard {
+  asOf: string;
+  days: DashboardRange;
+  steps: StepStatistic[];
+  payments: PaymentSuccess & { target: number };
+  confirmation: ConfirmationTime & { targetMs: number };
+  exceptions: OpenException[];
+}
+
+/** Einzelfall: Prozessstand und Verlauf (nur Backoffice) */
+export interface TripProcess {
+  trip: TripRef & { status: TripStatus };
+  activeSteps: string[];
+  currentStep: CurrentStep | null;
+  stays: { elementId: string; step: ProcessStepKey; enteredAt: string; leftAt: string | null }[];
+  history: {
+    at: string;
+    actorName: string;
+    actorRole: string;
+    action: string;
+    details: Record<string, unknown> | null;
+  }[];
+}
+
 const trip = (id: string) => `/api/trips/${encodeURIComponent(id)}`;
 
 export const api = {
@@ -278,6 +320,18 @@ export const api = {
   raiseBudget: (id: string, budgetPerPersonCents: number) =>
     send('POST', `${trip(id)}/budget`, { budgetPerPersonCents }),
   reportProblem: (id: string, problem: string) => send('POST', `${trip(id)}/problems`, { problem }),
+
+  dashboard: (days: DashboardRange) =>
+    request<{ dashboard: Dashboard }>(`/api/dashboard?days=${days}`).then((r) => r.dashboard),
+  tripsInStep: (step: ProcessStepKey) =>
+    request<{ trips: (TripRef & { since: string })[] }>(`/api/dashboard/steps/${step}`).then((r) => r.trips),
+  tripProcess: (id: string) =>
+    request<{ process: TripProcess }>(`${trip(id)}/process`).then((r) => r.process),
+  processModel: async () => {
+    const response = await fetch('/api/process-model', { credentials: 'same-origin' });
+    if (!response.ok) throw new ApiError(response.status, response.statusText);
+    return response.text();
+  },
 
   cases: (filter: { query: string; status: 'open' | 'all' }) =>
     request<{ cases: CaseRow[] }>(`/api/cases?${new URLSearchParams(filter).toString()}`).then(

@@ -3,6 +3,7 @@ import { loadProcessModel } from '../src/process/process-model.ts';
 import { createProcessRunner } from '../src/process/create-runner.ts';
 import { seedPartners } from '../src/seed/partners.ts';
 import { seedPersonas } from '../src/seed/personas.ts';
+import { seedDemoTrips } from '../src/seed/demo-trips.ts';
 import { seedWeekendHamburg } from '../src/seed/weekend-hamburg.ts';
 
 // Aufruf über `pnpm db:seed` (prisma.config.ts lädt vorher die .env).
@@ -15,7 +16,10 @@ try {
   await seedPartners(db);
   const runner = createProcessRunner(db, await loadProcessModel());
   await seedWeekendHamburg(db, runner);
-  console.warn('Seed abgeschlossen: Personas, Partner und Reise „Weekend Hamburg“ angelegt.');
+  await seedDemoTrips(db, runner);
+  console.warn(
+    'Seed abgeschlossen: Personas, Partner und Reise „Weekend Hamburg“ und Vergleichsreisen angelegt.',
+  );
 } finally {
   await db.$disconnect();
 }

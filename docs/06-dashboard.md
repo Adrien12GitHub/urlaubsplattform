@@ -7,8 +7,8 @@
 
 ## KPI 1 · Reisen je Prozessschritt + Ø Verweildauer (Engpass)
 
-- **Datenbasis:** Tabelle `process_step_log` (Reise, Schritt-ID aus dem BPMN, betreten am, verlassen am), geschrieben bei jedem Engine-Ereignis.
-- **Berechnung:** je Schritt (Aufgaben 1–10, Zahlung abwickeln)
+- **Datenbasis:** Tabelle `process_step_log` (Prozessinstanz, Schritt-ID aus dem BPMN, betreten am, verlassen am), geschrieben in der Transaktion jedes Engine-Schritts; Aufgaben 6–7 aus der Outbox (A39).
+- **Berechnung:** je Schritt (1–4 zusammen, 5, 6–7 zusammen, Zahlung abwickeln, 10, 8, 9 – A39)
   - _Anzahl_ = Reisen, die **jetzt** in diesem Schritt stehen (verlassen am = leer)
   - _Ø Verweildauer_ = Mittelwert (verlassen am − betreten am) der im Zeitraum abgeschlossenen Aufenthalte
 - **Engpass:** Schritt mit der höchsten Ø Verweildauer unter den Schritten mit Anzahl > 0; markiert mit Text „Engpass“ + Symbol.
@@ -16,7 +16,7 @@
 
 ## KPI 2 · Anteil erfolgreicher Zahlungen
 
-- **Datenbasis:** AuditLog-Einträge mit Zahlungs-Übergängen (A4: eine Zahlung kann mehrere Versuche haben).
+- **Datenbasis:** Tabelle `payment_attempt`, ein Eintrag je Versuch (A4: eine Zahlung kann mehrere haben; A41: Zahlarten stehen nicht im AuditLog).
 - **Berechnung:** Anzahl Übergänge → _Bezahlt_ ÷ Anzahl Übergänge → (_Bezahlt_ oder _Abgelehnt_) im Zeitraum.
 - **Ziel:** 97 % (aus dem Prototyp). Unter Ziel → Hinweis „unter Ziel“ (nicht nur Farbe).
 - **Zusatz:** Aufschlüsselung nach Zahlart.
@@ -41,4 +41,4 @@ Sortiert nach Abreise (früheste zuerst). Keine Zahlungsdetails, keine internen 
 
 Der Seed enthält neben „Weekend Hamburg“ einige abgeschlossene und laufende Reisen (z. B. „Wien“, „Gardasee“ aus
 Maske 4), damit die KPIs sinnvolle Werte zeigen. Die KPI-Berechnungen sind reine Funktionen in `packages/domain` und
-werden mit festen Beispieldaten getestet.
+werden mit festen Beispieldaten getestet. Die Vergleichsreisen gehören einer eigenen Gruppe ohne Login (Nina Vogt).

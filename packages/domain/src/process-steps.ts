@@ -38,3 +38,8 @@ export function currentStep(activeSteps: readonly string[]): CurrentStep | null 
   }
   return null;
 }
+
+/** Fachlicher Schritt eines BPMN-Elements; null für Gateways, Timer und Nachrichten */
+export function stepKeyOf(elementId: string): ProcessStepKey | null {
+  return STEPS.find(([id]) => id === elementId)?.[1] ?? null;
+}

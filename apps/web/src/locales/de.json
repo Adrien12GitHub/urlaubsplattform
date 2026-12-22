@@ -4,7 +4,8 @@
     "skipToContent": "Zum Inhalt springen",
     "language": "Sprache",
     "loading": "Wird geladen …",
-    "error": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
+    "error": "Etwas ist schiefgelaufen. Bitte versuche es erneut.",
+    "updated": "Ansicht aktualisiert um {{time}}"
   },
   "login": {
     "title": "Anmelden",
@@ -373,7 +374,8 @@
     "history": "Verlauf (AuditLog)",
     "suggestion": "Vorschlag des Agenten",
     "acceptSuggestion": "Übernehmen",
-    "acceptSuggestionFor": "Übernehmen: Zahlungslink neu senden an {{name}}"
+    "acceptSuggestionFor": "Übernehmen: Zahlungslink neu senden an {{name}}",
+    "process": "Prozess und Verlauf"
   },
   "caseStatus": {
     "OPEN": "Offen",
@@ -485,5 +487,70 @@
     "agent": {
       "suggested": "neuen Zahlungslink vorgeschlagen"
     }
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "asOf": "Stand: {{time}}",
+    "range": "Zeitraum",
+    "lastDays": "letzte {{count}} Tage",
+    "paymentSuccess": "Erfolgreiche Zahlungen",
+    "attempts": "{{succeeded}} von {{count}} Zahlungsversuchen",
+    "confirmation": "Dauer bis Buchungsbestätigung",
+    "confirmationHint": "Median von der Angebotswahl bis „Reise gebucht“",
+    "average": "Mittelwert: {{value}}",
+    "booked": "Gebucht: {{count}}",
+    "inProgress": "Noch unterwegs: {{count}}",
+    "target": "Ziel {{value}}",
+    "belowTarget": "unter Ziel",
+    "overTarget": "über Ziel",
+    "onTarget": "im Ziel",
+    "steps": "Reisen je Prozessschritt",
+    "stepsHint": "Verweildauer: Durchschnitt der im Zeitraum abgeschlossenen Schritte. Schritt anklicken, um die Reisen zu sehen.",
+    "step": "Schritt",
+    "tripsNow": "Reisen jetzt",
+    "averageStay": "Ø Verweildauer",
+    "bottleneck": "Engpass",
+    "tripsInStep": "Reisen in „{{step}}“",
+    "noTrips": "Gerade steht keine Reise in diesem Schritt.",
+    "since": "seit {{date}}",
+    "exceptions": "Offene Ausnahmen ({{count}})",
+    "noExceptions": "Keine offenen Ausnahmen",
+    "kind": "Art",
+    "approval": "Freigabe",
+    "action": "Aktion",
+    "decide": "Entscheiden",
+    "decideFor": "Entscheiden: {{trip}}",
+    "view": "Ansehen",
+    "viewFor": "Ansehen: {{trip}}",
+    "stepNames": {
+      "vote": "1–4 · Termine abstimmen",
+      "compareOffers": "5 · Angebote vergleichen",
+      "booking": "6–7 · Unterkunft und Bahn buchen",
+      "payment": "Zahlung abwickeln",
+      "resolveCase": "10 · Fehlgeschlagene Buchung klären",
+      "meetingPoint": "8 · Treffpunkt festlegen",
+      "meet": "9 · Am Bahnhof treffen"
+    }
+  },
+  "process": {
+    "back": "Zurück zur Übersicht",
+    "activeStep": "Aktiver Schritt: {{step}}",
+    "finished": "Prozess abgeschlossen",
+    "openTrip": "Reise ansehen",
+    "diagram": "BPMN-Diagramm „Urlaubsreise planen und buchen“. Der aktive Schritt steht darüber und in der Tabelle darunter.",
+    "here": "Jetzt hier",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
+    "zoomFit": "Ganz zeigen",
+    "stays": "Schritte dieser Reise",
+    "entered": "Betreten",
+    "left": "Verlassen",
+    "stillHere": "jetzt hier",
+    "duration": "Dauer",
+    "history": "Verlauf (AuditLog)",
+    "when": "Wann",
+    "who": "Wer",
+    "what": "Was",
+    "change": "Vorher → nachher"
   }
 }

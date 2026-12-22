@@ -20,6 +20,7 @@ async function signOut(page: Page, label: 'Abmelden' | 'Sign out') {
 
 test('Lena legt eine Reise an, die Gruppe stimmt ab, Lena bucht und zahlt, Sofía meldet ihre abgelehnte Karte, Mara klärt', async ({
   page,
+  browser,
 }, testInfo) => {
   const title = `Hamburg ${testInfo.project.name} ${Date.now()}`;
   // Abstimmung endet standardmäßig in 7 Tagen; Termine liegen 5 und 6 Wochen voraus (A19).
@@ -144,6 +145,17 @@ test('Lena legt eine Reise an, die Gruppe stimmt ab, Lena bucht und zahlt, Sofí
   await expect(page.getByRole('heading', { name: "We're sorting out a problem" })).toBeVisible();
   await signOut(page, 'Sign out');
 
+  // Katrin überwacht im eigenen Browser: Dashboard → Schritt → Einzelfall. Ab hier lädt sie die Seite nie neu.
+  const katrin = await (await browser.newContext()).newPage();
+  await signIn(katrin, 'Katrin Berger');
+  await expect(katrin.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await expect(katrin.getByRole('row', { name: new RegExp(title) })).toContainText('Problem gemeldet');
+  await katrin.getByRole('button', { name: '10 · Fehlgeschlagene Buchung klären' }).click();
+  await katrin.getByRole('link', { name: new RegExp(`^${title}`) }).click();
+  await expect(katrin.getByText('Aktiver Schritt: 10 · Fehlgeschlagene Buchung klären')).toBeVisible();
+  await expect(katrin.locator('.bpmn-active')).toHaveCount(1);
+  await expect(katrin.getByText('Jetzt hier', { exact: true })).toBeVisible();
+
   // 10 · Mara (Maske 4): findet den Fall, notiert intern und übernimmt den Vorschlag des Agenten (EN)
   const note = 'Kundin per Mail angeschrieben, neuer Link kommt';
   await signIn(page, 'Mara Klein');
@@ -161,6 +173,7 @@ test('Lena legt eine Reise an, die Gruppe stimmt ab, Lena bucht und zahlt, Sofí
   await page.getByRole('button', { name: 'Übernehmen: Zahlungslink neu senden an Sofía Martínez' }).click();
   await expect(page.getByText('Neuer Zahlungslink ist unterwegs.')).toBeVisible();
   await signOut(page, 'Abmelden');
+  await expect(katrin.getByRole('cell', { name: 'Zahlungslink neu gesendet' })).toBeVisible();
 
   // 11 · Sofía zahlt mit dem neuen Link per PayPal; Aufgabe 10 erledigt → Reise gebucht
   await signIn(page, 'Sofía Martínez');
@@ -174,6 +187,11 @@ test('Lena legt eine Reise an, die Gruppe stimmt ab, Lena bucht und zahlt, Sofí
   await expect(page.locator('[aria-current="step"]')).toContainText('Trip booked', { timeout: 15_000 });
   await expect(page.getByText('The problem you reported has been resolved.')).toBeVisible();
   await expect(page.getByText(note)).toHaveCount(0);
+
+  // Echtzeit: Katrin sieht den neuen Stand ohne Neuladen
+  await expect(katrin.getByText('Aktiver Schritt: 8 · Treffpunkt festlegen')).toBeVisible();
+  await expect(katrin.getByRole('cell', { name: 'Reiseplan steht → Reise gebucht' })).toBeVisible();
+  await katrin.context().close();
 });
 
 test('Seed „Weekend Hamburg“: Paul sieht die laufende Abstimmung', async ({ page }) => {

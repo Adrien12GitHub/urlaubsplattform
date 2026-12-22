@@ -1,4 +1,5 @@
 import { Engine, type BpmnEngineExecutionState } from 'bpmn-engine';
+import { stepKeyOf } from '@urlaub/domain';
 import type { Db } from '../db.ts';
 import type { Prisma } from '../generated/prisma/client.ts';
 import { HttpError } from '../http-error.ts';
@@ -133,7 +134,8 @@ export class ProcessRunner {
           select: { id: true },
         });
         if (existing) throw new ProcessConflictError();
-        await tx.processInstance.create({ data: { businessKey, ...captured } });
+        const instance = await tx.processInstance.create({ data: { businessKey, ...captured } });
+        await logSteps(tx, instance.id, [], captured.activeSteps, []);
         await this.#onEffects?.(tx, businessKey, run.effects);
         await options.inTransaction?.(tx, snapshot);
       });
@@ -217,6 +219,7 @@ export class ProcessRunner {
           data: { ...captured, version },
         });
         if (count === 0) throw new ProcessConflictError();
+        await logSteps(tx, instance.id, instance.activeSteps, captured.activeSteps, run.passed);
         await this.#onEffects?.(tx, businessKey, run.effects);
         await options.inTransaction?.(tx, snapshot);
       });
@@ -309,6 +312,35 @@ export class ProcessRunner {
       completed: run.isCompleted(),
       timerDueAt: expiries.length > 0 ? new Date(Math.min(...expiries)) : null,
     };
+  }
+}
+
+/**
+ * Schreibt den Schrittverlauf fort: verlassene Schritte schließen, neu betretene eröffnen. Wird ein Schritt in einem
+ * Durchgang beendet und erneut betreten (Aufgabe 5 nach „Budget erhöhen“), sind das zwei Aufenthalte.
+ */
+async function logSteps(
+  tx: Prisma.TransactionClient,
+  instanceId: string,
+  before: readonly string[],
+  after: readonly string[],
+  passed: readonly string[],
+): Promise<void> {
+  const stays = (id: string) => before.includes(id) && after.includes(id) && !passed.includes(id);
+  const isStep = (id: string) => stepKeyOf(id) !== null && !stays(id);
+  const now = new Date();
+  const left = before.filter(isStep);
+  const entered = after.filter(isStep);
+  if (left.length > 0) {
+    await tx.processStepLog.updateMany({
+      where: { instanceId, elementId: { in: left }, leftAt: null },
+      data: { leftAt: now },
+    });
+  }
+  if (entered.length > 0) {
+    await tx.processStepLog.createMany({
+      data: entered.map((elementId) => ({ instanceId, elementId, enteredAt: now })),
+    });
   }
 }
 
