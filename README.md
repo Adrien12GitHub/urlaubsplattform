@@ -71,6 +71,11 @@ alle Reisen**, auch selbst angelegte – den Demo-Modus nie mit echten Daten ein
 **Echtzeit:** Alle Ansichten aktualisieren sich ohne Neuladen (Server-Sent Events, `/api/events`). Übertragen wird nur,
 welche Reise sich geändert hat. Das BPMN-Logo im Diagramm muss laut Lizenz von `bpmn-js` sichtbar bleiben.
 
+## Live-Betrieb
+
+Kostenlos auf Render (App, https) und Neon (Datenbank): Schritt für Schritt in
+[`docs/08-live-betrieb.md`](docs/08-live-betrieb.md).
+
 ## Prüfen
 
 ```powershell

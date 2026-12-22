@@ -45,7 +45,9 @@ export type AppConfig = z.infer<typeof ConfigSchema>;
 
 /** Liest die Konfiguration aus Umgebungsvariablen und bricht mit klarer Meldung ab, wenn etwas fehlt. */
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
-  const result = ConfigSchema.safeParse(env);
+  // Render nennt seine öffentliche Adresse selbst; eine eigene PUBLIC_URL geht vor.
+  const publicUrl = env['PUBLIC_URL'] ?? env['RENDER_EXTERNAL_URL'];
+  const result = ConfigSchema.safeParse({ ...env, ...(publicUrl && { PUBLIC_URL: publicUrl }) });
   if (!result.success) {
     const problems = result.error.issues.map((i) => `- ${i.path.join('.')}: ${i.message}`).join('\n');
     throw new Error(`Ungültige Konfiguration:\n${problems}`);

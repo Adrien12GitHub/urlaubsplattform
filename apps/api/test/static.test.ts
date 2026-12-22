@@ -38,6 +38,19 @@ describe('Ausliefern des Frontends', () => {
     expect(res.body).toContain('<title>App</title>');
   });
 
+  it('schickt Schutz-Header mit, HSTS nur bei https', async () => {
+    const res = await app.inject({ method: 'GET', url: '/', headers: { accept: 'text/html' } });
+    expect(res.headers).toMatchObject({
+      'x-content-type-options': 'nosniff',
+      'x-frame-options': 'DENY',
+      'referrer-policy': 'same-origin',
+    });
+    expect(res.headers['strict-transport-security']).toBeUndefined();
+    const live = await testApp(db, { secureCookies: true });
+    expect((await live.inject('/api/health')).headers['strict-transport-security']).toMatch(/max-age/);
+    await live.close();
+  });
+
   it('antwortet für fehlende Dateien mit 404 statt mit HTML', async () => {
     const res = await app.inject({ method: 'GET', url: '/assets/veraltet.js', headers: { accept: '*/*' } });
     expect(res.statusCode).toBe(404);

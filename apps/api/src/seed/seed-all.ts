@@ -12,3 +12,10 @@ export async function seedAll(db: Db, runner: ProcessRunner, now = new Date()): 
   await seedWeekendHamburg(db, runner, now);
   await seedDemoTrips(db, runner, now);
 }
+
+/** @returns false, wenn es schon Reisen gibt – dann bleibt alles, wie es ist */
+export async function seedIfEmpty(db: Db, runner: ProcessRunner): Promise<boolean> {
+  if ((await db.trip.count()) > 0) return false;
+  await seedAll(db, runner);
+  return true;
+}

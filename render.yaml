@@ -1,0 +1,29 @@
+# Live-Betrieb auf Render (kostenlos). Anleitung: docs/08-live-betrieb.md
+# Hier stehen keine Geheimnisse: Render erzeugt sie selbst oder fragt beim Einrichten danach.
+services:
+  - type: web
+    name: urlaubsplattform
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    # Erst veröffentlichen, wenn die Prüfungen auf GitHub grün sind
+    autoDeployTrigger: checksPass
+    # --prod=false: Vite und Prisma sind Entwicklungsabhängigkeiten, der Build braucht sie.
+    # Migration im Build, weil der Schritt „preDeployCommand“ bei Render kostenpflichtig ist.
+    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm build:live
+    # exec ohne pnpm davor: weniger Speicher, und das Signal zum Beenden kommt direkt beim Server an
+    startCommand: cd apps/api && exec node --import tsx src/server.ts
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: PAYMENT_WEBHOOK_SECRET
+        generateValue: true
+      # Geführte Demo, „Abfahrt simulieren“ und „Demo zurücksetzen“ (löscht alle Reisen)
+      - key: DEMO_MODE
+        value: 'true'

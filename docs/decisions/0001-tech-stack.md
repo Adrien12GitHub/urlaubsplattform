@@ -109,6 +109,10 @@ das im Fach Business Process Modelling zentral für die Bewertung ist.
 - Einschränkung: Render Free legt den Dienst nach ca. 15 Min. Inaktivität schlafen; der erste Aufruf dauert ca. 1 Min.
   → vor Präsentation/Abgabe einmal aufrufen; im README dokumentieren.
 
+Umsetzung (2026-12-22, `render.yaml`): Migration und Erstbefüllung laufen im Build, weil Render den eigenen Schritt vor
+dem Veröffentlichen nur in bezahlten Tarifen anbietet. Folge: Migrationen müssen zur noch laufenden alten Version passen.
+Veröffentlicht wird erst nach grüner CI. Anleitung: `docs/08-live-betrieb.md`.
+
 ### Umsetzung im Gerüst (Scheibe 1, 2026-12-20)
 
 Beim Gerüst gegen npm geprüft; Abweichungen vom Plan oben:

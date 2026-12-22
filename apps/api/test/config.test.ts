@@ -12,6 +12,14 @@ describe('Konfiguration', () => {
     expect(() => loadConfig({ SESSION_SECRET: 'a'.repeat(16) })).toThrow(/DATABASE_URL/);
   });
 
+  it('übernimmt die öffentliche Adresse von Render, eine eigene geht vor', () => {
+    const render = { ...base, RENDER_EXTERNAL_URL: 'https://beispiel.onrender.com' };
+    expect(loadConfig(render).PUBLIC_URL).toBe('https://beispiel.onrender.com');
+    expect(loadConfig({ ...render, PUBLIC_URL: 'https://eigene.example' }).PUBLIC_URL).toBe(
+      'https://eigene.example',
+    );
+  });
+
   it('verlangt live ein langes SESSION_SECRET', () => {
     expect(() => loadConfig({ ...base, NODE_ENV: 'production' })).toThrow(/mindestens 32 Zeichen/);
     const live = { ...base, NODE_ENV: 'production', PAYMENT_WEBHOOK_SECRET: 'w'.repeat(32) };

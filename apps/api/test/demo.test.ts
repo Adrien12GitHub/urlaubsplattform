@@ -2,7 +2,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { MockPartnerGateway } from '../src/partners/partner-gateway.ts';
 import { TOUR_TRIP_TITLE } from '../src/demo/demo-service.ts';
-import { loginAs, testApp, testDb, testOutboxWorker } from './helpers.ts';
+import { seedIfEmpty } from '../src/seed/seed-all.ts';
+import { loginAs, testApp, testDb, testOutboxWorker, testRunner } from './helpers.ts';
 
 const db = testDb();
 let app: FastifyInstance;
@@ -88,6 +89,19 @@ describe('Demo-Modus', () => {
     expect(await db.processInstance.count()).toBe(initial.length);
     const me = await app.inject({ url: '/api/auth/me', headers: { cookie } });
     expect(me.statusCode).toBe(200);
+  });
+
+  it('Erstbefüllung legt Beispieldaten nur in einer leeren Datenbank an', async () => {
+    const runner = await testRunner(db);
+    const ids = async () => (await db.trip.findMany({ select: { id: true } })).map((t) => t.id).sort();
+    const before = await ids();
+    expect(await seedIfEmpty(db, runner)).toBe(false);
+    expect(await ids()).toEqual(before);
+
+    await db.processInstance.deleteMany();
+    await db.trip.deleteMany();
+    expect(await seedIfEmpty(db, runner)).toBe(true);
+    expect(await db.trip.count()).toBe(before.length);
   });
 
   it('gleichzeitiges Zurücksetzen läuft nur einmal', async () => {

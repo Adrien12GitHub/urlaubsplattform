@@ -6,6 +6,7 @@ import { authRoutes } from './auth/auth-routes.ts';
 import type { Db } from './db.ts';
 import { healthRoutes } from './health/health-routes.ts';
 import { registerErrorHandler } from './http-error.ts';
+import { registerSecurityHeaders } from './security-headers.ts';
 import type { ProcessRunner } from './process/process-runner.ts';
 import { tripRoutes } from './trips/trip-routes.ts';
 import { offerRoutes } from './offers/offer-routes.ts';
@@ -67,6 +68,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   });
 
   registerErrorHandler(app);
+  registerSecurityHeaders(app, { https: options.secureCookies });
   await app.register(cookie, { secret: options.sessionSecret });
   registerIdempotency(app, { db: options.db, ...(options.clock && { clock: options.clock }) });
 
