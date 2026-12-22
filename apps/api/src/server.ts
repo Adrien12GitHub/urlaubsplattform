@@ -11,6 +11,8 @@ import { webhookSecretOrRandom } from './payments/webhook-signature.ts';
 import { MockPartnerGateway, parsePartnerFaults } from './partners/partner-gateway.ts';
 import { createProcessRunner } from './process/create-runner.ts';
 import { startTimerJob } from './process/timer-job.ts';
+import { BookingAgent, startBookingAgent } from './agent/booking-agent.ts';
+import { CaseService } from './cases/case-service.ts';
 import { openCaseOnFinalFailure } from './cases/case-records.ts';
 import { openCaseOnDeadline } from './cases/deadline.ts';
 
@@ -55,7 +57,22 @@ const stopOutboxWorker = startOutboxWorker(
   app.log,
 );
 
+const stopAgent = startBookingAgent(
+  new BookingAgent({
+    db,
+    runner: processRunner,
+    cases: new CaseService({
+      db,
+      runner: processRunner,
+      provider: paymentProvider,
+      publicUrl: config.PUBLIC_URL,
+    }),
+  }),
+  app.log,
+);
+
 const shutdown = async () => {
+  stopAgent();
   stopTimerJob();
   stopOutboxWorker();
   await app.close();

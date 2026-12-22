@@ -786,3 +786,15 @@ main:has(.page.wide) {
 .table-scroll {
   overflow-x: auto;
 }
+
+/* Vorschlag des Buchungs-Agenten (Maske 4) */
+.suggestion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 1rem;
+  border-left: 4px solid var(--navy);
+  background: var(--surface);
+}

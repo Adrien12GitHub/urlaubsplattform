@@ -8,6 +8,7 @@ import type { CaseService } from './case-service.ts';
 const TripParams = z.object({ tripId: z.uuid() });
 const CaseParams = z.object({ caseId: z.uuid() });
 const PaymentParams = CaseParams.extend({ paymentId: z.uuid() });
+const SuggestionParams = CaseParams.extend({ suggestionId: z.uuid() });
 const ApprovalParams = z.object({ approvalId: z.uuid() });
 const ListQuery = z.object({
   query: z.string().max(80).optional(),
@@ -56,6 +57,12 @@ export async function caseRoutes(app: FastifyInstance, opts: { db: Db; cases: Ca
   app.post('/api/cases/:caseId/payments/:paymentId/resend', async (request, reply) => {
     const { caseId, paymentId } = parseParams(PaymentParams, request.params);
     await cases.resendLink(await actorOf(request), caseId, paymentId, request.body);
+    return reply.status(204).send();
+  });
+
+  app.post('/api/cases/:caseId/suggestions/:suggestionId/accept', async (request, reply) => {
+    const { caseId, suggestionId } = parseParams(SuggestionParams, request.params);
+    await cases.acceptSuggestion(await actorOf(request), caseId, suggestionId);
     return reply.status(204).send();
   });
 

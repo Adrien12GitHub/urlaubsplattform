@@ -266,20 +266,21 @@ model Booking {
 /// Outbox für Service- und Sendeaufgaben: in derselben Transaktion wie der Prozesszustand gespeichert,
 /// danach von einem Worker mit Wiederholung ausgeführt.
 model OutboxMessage {
-  id             String       @id @default(uuid()) @db.Uuid
-  tripId         String?      @map("trip_id") @db.Uuid
-  trip           Trip?        @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  id             String        @id @default(uuid()) @db.Uuid
+  tripId         String?       @map("trip_id") @db.Uuid
+  trip           Trip?         @relation(fields: [tripId], references: [id], onDelete: Cascade)
   /// Name der Service-Aufgabe, z. B. reserveAccommodation
   type           String
   payload        Json
-  status         OutboxStatus @default(WAITING)
-  attempts       Int          @default(0)
-  nextAttemptAt  DateTime     @default(now()) @map("next_attempt_at")
-  lastError      String?      @map("last_error")
+  status         OutboxStatus  @default(WAITING)
+  attempts       Int           @default(0)
+  nextAttemptAt  DateTime      @default(now()) @map("next_attempt_at")
+  lastError      String?       @map("last_error")
   /// Wird an den Partner weitergegeben: Wiederholungen führen nichts doppelt aus
-  idempotencyKey String       @unique @map("idempotency_key")
-  createdAt      DateTime     @default(now()) @map("created_at")
-  sentAt         DateTime?    @map("sent_at")
+  idempotencyKey String        @unique @map("idempotency_key")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  sentAt         DateTime?     @map("sent_at")
+  cases          SupportCase[]
 
   @@index([status, nextAttemptAt])
   @@map("outbox_message")
@@ -314,6 +315,8 @@ model Payment {
   updatedAt      DateTime       @updatedAt @map("updated_at")
   trip           Trip           @relation(fields: [tripId], references: [id], onDelete: Cascade)
   traveler       Traveler       @relation(fields: [travelerId], references: [id])
+
+  suggestions AgentSuggestion[]
 
   @@unique([tripId, travelerId])
   @@map("payment")
@@ -354,23 +357,28 @@ enum CaseSource {
   PAYMENT_DEADLINE
   BOOKING_FAILED
   PARTNER_UNREACHABLE
+  AGENT_HANDOVER
 }
 
 /// Supportfall (personenbezogen). Wird nie gelöscht, nur der Status ändert sich.
 model SupportCase {
-  id                   String     @id @default(uuid()) @db.Uuid
+  id                   String            @id @default(uuid()) @db.Uuid
   /// Lesbare Fallnummer für Suche und Gespräche (A16), beginnt bei 7001
-  number               Int        @unique @default(autoincrement())
-  tripId               String     @map("trip_id") @db.Uuid
+  number               Int               @unique @default(autoincrement())
+  tripId               String            @map("trip_id") @db.Uuid
   source               CaseSource
   /// Freitext der meldenden Person oder fachliche Beschreibung der Plattform
   problem              String
-  reportedByTravelerId String?    @map("reported_by_traveler_id") @db.Uuid
-  status               CaseStatus @default(OPEN)
-  createdAt            DateTime   @default(now()) @map("created_at")
-  resolvedAt           DateTime?  @map("resolved_at")
-  trip                 Trip       @relation(fields: [tripId], references: [id], onDelete: Cascade)
-  reportedBy           Traveler?  @relation(fields: [reportedByTravelerId], references: [id])
+  reportedByTravelerId String?           @map("reported_by_traveler_id") @db.Uuid
+  status               CaseStatus        @default(OPEN)
+  createdAt            DateTime          @default(now()) @map("created_at")
+  resolvedAt           DateTime?         @map("resolved_at")
+  /// Nur bei PARTNER_UNREACHABLE: der gescheiterte Auftrag, den der Agent einmal wiederholt
+  outboxMessageId      String?           @map("outbox_message_id") @db.Uuid
+  outboxMessage        OutboxMessage?    @relation(fields: [outboxMessageId], references: [id], onDelete: SetNull)
+  suggestions          AgentSuggestion[]
+  trip                 Trip              @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  reportedBy           Traveler?         @relation(fields: [reportedByTravelerId], references: [id])
   notes                CaseNote[]
   approvals            Approval[]
 
@@ -416,4 +424,26 @@ model Approval {
 
   @@index([status, requestedAt])
   @@map("approval")
+}
+
+enum SuggestionStatus {
+  PROPOSED
+  ACCEPTED
+}
+
+/// Vorschlag des Buchungs-Agenten „Zahlungslink neu senden“. Er gilt für genau einen abgelehnten Zahlungslink und
+/// wird erst wirksam, wenn ein Mensch ihn übernimmt.
+model AgentSuggestion {
+  id             String           @id @default(uuid()) @db.Uuid
+  caseId         String           @map("case_id") @db.Uuid
+  paymentId      String           @map("payment_id") @db.Uuid
+  providerLinkId String           @map("provider_link_id")
+  status         SuggestionStatus @default(PROPOSED)
+  createdAt      DateTime         @default(now()) @map("created_at")
+  acceptedAt     DateTime?        @map("accepted_at")
+  supportCase    SupportCase      @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  payment        Payment          @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@unique([caseId, providerLinkId])
+  @@map("agent_suggestion")
 }

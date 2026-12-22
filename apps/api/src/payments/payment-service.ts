@@ -2,7 +2,7 @@ import { allSharesPaid, paymentStatusMachine } from '@urlaub/domain';
 import type { FastifyBaseLogger } from 'fastify';
 import { appendAudit } from '../audit/audit-log.ts';
 import type { Db } from '../db.ts';
-import { Prisma } from '../generated/prisma/client.ts';
+import { isUniqueViolation } from '../prisma-errors.ts';
 import { endPaymentPhase } from '../cases/resolution.ts';
 import { ProcessConflictError, type ProcessRunner } from '../process/process-runner.ts';
 import type { PaymentWebhook } from './payment-provider.ts';
@@ -89,8 +89,4 @@ export class PaymentService {
       log,
     });
   }
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 }

@@ -5,9 +5,11 @@ import {
   caseNoteSchema,
   caseStatusMachine,
   currentStep,
+  decideAgentRequest,
   decideCase,
   reportProblemSchema,
   resendLinkSchema,
+  suggestionStatusMachine,
   type CaseAction,
   type CaseFacts,
   type CurrentStep,
@@ -22,7 +24,7 @@ import type { PaymentProvider } from '../payments/payment-provider.ts';
 import { renewPaymentLink } from '../payments/payment-links.ts';
 import type { ProcessRunner } from '../process/process-runner.ts';
 import { actorRef, assertAllowed, TripAccess } from '../trips/trip-access.ts';
-import { CASE_OPENED_MESSAGE, openCase, PAYMENT_SUBPROCESS, TASK_RESOLVE_CASE } from './case-records.ts';
+import { openCase, openCaseInProcess, TASK_RESOLVE_CASE } from './case-records.ts';
 import { endPaymentPhase } from './resolution.ts';
 
 const toIso = (date: Date) => date.toISOString().slice(0, 10);
@@ -62,8 +64,10 @@ export interface CaseDetail extends CaseRow {
   bookings: { kind: string; status: string; partnerName: string; reservedUntil: string | null }[];
   notes: { authorName: string; text: string; at: string }[];
   approvals: ApprovalView[];
+  /** Vorschläge des Buchungs-Agenten, die noch zutreffen: „Zahlungslink neu senden“ */
+  suggestions: { id: string; name: string; language: string }[];
   history: { at: string; actorName: string; action: string; details: unknown }[];
-  can: Record<'note' | 'resolve' | 'resendLink' | 'requestApproval', boolean>;
+  can: Record<'note' | 'resolve' | 'resendLink' | 'requestApproval' | 'acceptSuggestion', boolean>;
 }
 
 export interface ApprovalView {
@@ -135,16 +139,7 @@ export class CaseService {
       });
       number = created.number;
     };
-    const instance = await this.#db.processInstance.findUnique({ where: { businessKey: tripId } });
-    if (instance?.activeSteps.includes(PAYMENT_SUBPROCESS)) {
-      await this.#runner.trigger(
-        tripId,
-        { kind: 'message', messageId: CASE_OPENED_MESSAGE },
-        { expectedVersion: instance.version, inTransaction: (tx) => create(tx) },
-      );
-    } else {
-      await this.#db.$transaction((tx) => create(tx));
-    }
+    await openCaseInProcess(this.#db, this.#runner, tripId, create);
     return { number };
   }
 
@@ -182,6 +177,7 @@ export class CaseService {
         reportedBy: { select: { name: true, language: true } },
         notes: { orderBy: { createdAt: 'desc' } },
         approvals: { orderBy: { requestedAt: 'desc' } },
+        suggestions: { include: suggestionPayment, orderBy: { createdAt: 'asc' } },
       },
     });
     if (!record) throw new HttpError(404, 'Fall nicht gefunden');
@@ -235,6 +231,9 @@ export class CaseService {
           trip.payments.map((p) => p.status),
         ),
       ),
+      suggestions: record.suggestions
+        .filter((s) => record.status !== 'RESOLVED' && s.status === 'PROPOSED' && stillApplies(s))
+        .map((s) => ({ id: s.id, name: s.payment.traveler.name, language: s.payment.traveler.language })),
       history: trip.auditEntries.map((e) => ({
         at: e.createdAt.toISOString(),
         actorName: e.actorName,
@@ -246,6 +245,12 @@ export class CaseService {
         resolve: allowed('case.resolve'),
         resendLink: allowed('payment.resendLink', { paymentResendable: true }),
         requestApproval: allowed('approval.request'),
+        acceptSuggestion: decideAgentRequest(actor, {
+          action: 'suggestion.accept',
+          caseStatus: record.status,
+          suggestionStatus: 'PROPOSED',
+          stillApplies: true,
+        }).allowed,
       },
     };
   }
@@ -271,7 +276,7 @@ export class CaseService {
   }
 
   /** Fall „Erledigt“ ohne Prozessschritt – z. B. Frage geklärt. Aufgabe 10 endet nur mit Zahlung oder Freigabe. */
-  async resolve(actor: RequestActor, caseId: string): Promise<void> {
+  async resolve(actor: RequestActor, caseId: string, idempotencyKey?: string): Promise<void> {
     const record = await this.#authorize(actor, caseId, 'case.resolve');
     await this.#db.$transaction(async (tx) => {
       const { count } = await tx.supportCase.updateMany({
@@ -287,6 +292,7 @@ export class CaseService {
         entityType: 'SupportCase',
         entityId: caseId,
         details: { number: record.number },
+        ...(idempotencyKey && { idempotencyKey }),
       });
     });
   }
@@ -307,6 +313,48 @@ export class CaseService {
       withoutCard,
       actor: actorRef(actor),
       actorRole: actor.globalRole ?? 'UNKNOWN',
+    });
+  }
+
+  /**
+   * „Übernehmen“: Ein Mensch bestätigt den Vorschlag des Agenten, der neue Zahlungslink geht raus. Vorschlag und Link
+   * ändern sich gemeinsam; ein zweiter Klick findet den Vorschlag schon übernommen (409) und sendet nichts.
+   */
+  async acceptSuggestion(actor: RequestActor, caseId: string, suggestionId: string): Promise<void> {
+    if (!actor.globalRole) throw new HttpError(403, 'Keine Berechtigung');
+    const suggestion = await this.#db.agentSuggestion.findUnique({
+      where: { id: suggestionId },
+      include: { supportCase: true, ...suggestionPayment },
+    });
+    if (!suggestion || suggestion.caseId !== caseId) throw new HttpError(404, 'Vorschlag nicht gefunden');
+    assertAllowed(
+      decideAgentRequest(actor, {
+        action: 'suggestion.accept',
+        caseStatus: suggestion.supportCase.status,
+        suggestionStatus: suggestion.status,
+        stillApplies: stillApplies(suggestion),
+      }),
+    );
+    await renewPaymentLink({
+      db: this.#db,
+      provider: this.#provider,
+      publicUrl: this.#publicUrl,
+      paymentId: suggestion.paymentId,
+      withoutCard: false,
+      actor: actorRef(actor),
+      actorRole: actor.globalRole,
+      idempotencyKey: `suggestion:accept:${suggestionId}`,
+      expectedLinkId: suggestion.providerLinkId,
+      alsoInTransaction: async (tx) => {
+        const { count } = await tx.agentSuggestion.updateMany({
+          where: { id: suggestionId, status: 'PROPOSED' },
+          data: {
+            status: suggestionStatusMachine.transition('PROPOSED', 'ACCEPTED'),
+            acceptedAt: this.#clock(),
+          },
+        });
+        if (count === 0) throw new HttpError(409, 'Vorschlag schon übernommen', 'suggestionOutdated');
+      },
     });
   }
 
@@ -495,6 +543,17 @@ export class CaseService {
     };
   }
 }
+
+const suggestionPayment = {
+  payment: { include: { traveler: { select: { name: true, language: true } } } },
+} as const;
+
+/** Ein Vorschlag gilt, solange genau der abgelehnte Link noch der aktuelle ist. */
+const stillApplies = (suggestion: {
+  providerLinkId: string;
+  payment: { status: string; providerLinkId: string | null };
+}) =>
+  suggestion.payment.status === 'DECLINED' && suggestion.payment.providerLinkId === suggestion.providerLinkId;
 
 const caseInclude = {
   trip: {

@@ -6,6 +6,7 @@ import { HttpError } from '../http-error.ts';
 import type { PaymentProvider } from './payment-provider.ts';
 
 export const PAYMENT_LINK_MAIL = 'email.paymentLink';
+export const PAYMENT_REMINDER_MAIL = 'email.paymentReminder';
 
 /** Zahlarten bei „Andere Zahlart“: alles außer Karte */
 export const METHODS_WITHOUT_CARD: PaymentMethod[] = ['PAYPAL', 'TRANSFER'];
@@ -66,6 +67,10 @@ export async function renewPaymentLink(options: {
   actor: AuditEntry['actor'];
   actorRole: string;
   idempotencyKey?: string;
+  /** Nur ersetzen, wenn dieser Link noch der aktuelle ist (Vorschlag des Agenten) */
+  expectedLinkId?: string;
+  /** Weitere Änderungen, die nur zusammen mit dem neuen Link gelten */
+  alsoInTransaction?: (tx: Prisma.TransactionClient) => Promise<void>;
 }): Promise<void> {
   const { db, provider } = options;
   const payment = await db.payment.findUniqueOrThrow({
@@ -74,6 +79,9 @@ export async function renewPaymentLink(options: {
   });
   if (payment.status === 'PAID')
     throw new HttpError(409, 'Dieser Anteil ist bereits bezahlt', 'paymentNotResendable');
+  if (options.expectedLinkId !== undefined && options.expectedLinkId !== payment.providerLinkId) {
+    throw new HttpError(409, 'Der Zahlungslink wurde schon ersetzt', 'suggestionOutdated');
+  }
   const link = await requestLink(
     provider,
     options.publicUrl,
@@ -95,6 +103,7 @@ export async function renewPaymentLink(options: {
       },
     });
     if (count === 0) throw new HttpError(409, 'Die Zahlung wurde gleichzeitig geändert', 'conflict');
+    await options.alsoInTransaction?.(tx);
     await enqueueLinkMail(tx, payment.tripId, payment.id, link.linkId);
     await appendAudit(tx, {
       tripId: payment.tripId,

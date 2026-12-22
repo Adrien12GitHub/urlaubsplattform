@@ -6,15 +6,17 @@ function money(cents: number, language: Language): string {
   return new Intl.NumberFormat(LOCALE[language], { style: 'currency', currency: 'EUR' }).format(cents / 100);
 }
 
-/** E-Mail „Zahlungslink“ in der Sprache der Reisenden (Sofía: Englisch) */
-export function paymentLinkMail(input: {
+export interface PaymentMailInput {
   language: Language;
   name: string;
   tripTitle: string;
   destination: string;
   amountCents: number;
   url: string;
-}): { subject: string; text: string } {
+}
+
+/** E-Mail „Zahlungslink“ in der Sprache der Reisenden (Sofía: Englisch) */
+export function paymentLinkMail(input: PaymentMailInput): { subject: string; text: string } {
   const amount = money(input.amountCents, input.language);
   if (input.language === 'en') {
     return {
@@ -40,6 +42,39 @@ export function paymentLinkMail(input: {
       `Hier bezahlen: ${input.url}`,
       '',
       'Sobald alle bezahlt haben, bestätigen wir die Buchung.',
+      '',
+      'Deine Urlaubsplattform',
+    ].join('\n'),
+  };
+}
+
+/** Erinnerung des Buchungs-Agenten, wenn der Anteil nach 24 Std. noch offen ist */
+export function paymentReminderMail(input: PaymentMailInput): { subject: string; text: string } {
+  const amount = money(input.amountCents, input.language);
+  if (input.language === 'en') {
+    return {
+      subject: `Reminder: your share for “${input.tripTitle}” is still open`,
+      text: [
+        `Hi ${input.name},`,
+        '',
+        `your share of ${amount} for the trip to ${input.destination} is still open.`,
+        `Pay here: ${input.url}`,
+        '',
+        'The booking can only be confirmed once everyone has paid.',
+        '',
+        'Your holiday platform',
+      ].join('\n'),
+    };
+  }
+  return {
+    subject: `Erinnerung: Dein Anteil für „${input.tripTitle}“ ist noch offen`,
+    text: [
+      `Hallo ${input.name},`,
+      '',
+      `dein Anteil von ${amount} für die Reise nach ${input.destination} ist noch offen.`,
+      `Hier bezahlen: ${input.url}`,
+      '',
+      'Erst wenn alle bezahlt haben, können wir die Buchung bestätigen.',
       '',
       'Deine Urlaubsplattform',
     ].join('\n'),

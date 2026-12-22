@@ -1,5 +1,6 @@
 import type {
   BookingStatus,
+  CaseSource,
   ServiceKind,
   CreateTripInput,
   CurrentStep,
@@ -181,7 +182,7 @@ export interface OfferList {
 }
 
 export type CaseStatus = 'OPEN' | 'RETRYING' | 'WAITING_FOR_PARTNER' | 'RESOLVED';
-export type CaseSource = 'CUSTOMER_REPORT' | 'PAYMENT_DEADLINE' | 'BOOKING_FAILED' | 'PARTNER_UNREACHABLE';
+export type { CaseSource } from '@urlaub/domain';
 export type ApprovalStatus = 'REQUESTED' | 'GRANTED' | 'REJECTED';
 
 /** Zeile in Maske 4 „Offene Fälle“ */
@@ -234,8 +235,10 @@ export interface CaseDetail extends CaseRow {
   bookings: { kind: ServiceKind; status: BookingStatus; partnerName: string; reservedUntil: string | null }[];
   notes: { authorName: string; text: string; at: string }[];
   approvals: ApprovalView[];
+  /** Vorschläge des Buchungs-Agenten: „Zahlungslink neu senden“ */
+  suggestions: { id: string; name: string; language: Language }[];
   history: { at: string; actorName: string; action: string; details: Record<string, unknown> | null }[];
-  can: Record<'note' | 'resolve' | 'resendLink' | 'requestApproval', boolean>;
+  can: Record<'note' | 'resolve' | 'resendLink' | 'requestApproval' | 'acceptSuggestion', boolean>;
 }
 
 const trip = (id: string) => `/api/trips/${encodeURIComponent(id)}`;
@@ -286,6 +289,8 @@ export const api = {
   resolveCase: (caseId: string) => send('POST', `/api/cases/${caseId}/resolve`),
   resendLink: (caseId: string, paymentId: string, withoutCard: boolean) =>
     send('POST', `/api/cases/${caseId}/payments/${paymentId}/resend`, { withoutCard }),
+  acceptSuggestion: (caseId: string, suggestionId: string) =>
+    send('POST', `/api/cases/${caseId}/suggestions/${suggestionId}/accept`),
   requestApproval: (caseId: string, reason: string) =>
     send('POST', `/api/cases/${caseId}/approvals`, { reason }),
   approvals: (status: 'open' | 'all') =>

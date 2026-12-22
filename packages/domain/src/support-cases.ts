@@ -13,12 +13,14 @@ export const caseStatusMachine = defineStateMachine<CaseStatus>('Fall', {
   RESOLVED: [],
 });
 
-/** Woher ein Fall kommt: Kund:in meldet, Zahlungsfrist abgelaufen, Partner lehnt ab, Auftrag endgültig gescheitert */
+/** Woher ein Fall kommt: Kund:in meldet, Zahlungsfrist abgelaufen, Partner lehnt ab, Auftrag endgültig gescheitert,
+ * Agent übergibt */
 export const CASE_SOURCES = [
   'CUSTOMER_REPORT',
   'PAYMENT_DEADLINE',
   'BOOKING_FAILED',
   'PARTNER_UNREACHABLE',
+  'AGENT_HANDOVER',
 ] as const;
 export type CaseSource = (typeof CASE_SOURCES)[number];
 

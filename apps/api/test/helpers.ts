@@ -6,6 +6,8 @@ import { MemoryMailer } from '../src/notifications/mailer.ts';
 import { createOutboxHandlers } from '../src/outbox/handlers.ts';
 import { OutboxWorker } from '../src/outbox/outbox.ts';
 import { MockPaymentProvider } from '../src/payments/mock-payment-provider.ts';
+import { BookingAgent } from '../src/agent/booking-agent.ts';
+import { CaseService } from '../src/cases/case-service.ts';
 import { openCaseOnFinalFailure } from '../src/cases/case-records.ts';
 import type { MockPartnerGateway, PartnerGateway } from '../src/partners/partner-gateway.ts';
 import { createProcessRunner } from '../src/process/create-runner.ts';
@@ -85,4 +87,17 @@ export function testOutboxWorker(
     onFinalFailure: openCaseOnFinalFailure,
     ...(options.clock && { clock: options.clock }),
   });
+}
+
+/** Buchungs-Agent wie im Server, mit steuerbarer Uhr */
+export async function testAgent(db: Db, clock?: () => Date): Promise<BookingAgent> {
+  const runner = await testRunner(db);
+  const cases = new CaseService({
+    db,
+    runner,
+    provider: testPaymentProvider(db),
+    publicUrl: TEST_PUBLIC_URL,
+    ...(clock && { clock }),
+  });
+  return new BookingAgent({ db, runner, cases, ...(clock && { clock }) });
 }

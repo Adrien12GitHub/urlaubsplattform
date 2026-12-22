@@ -50,6 +50,11 @@ Sprache, interne Notizen und Verlauf und können einen neuen Zahlungslink senden
 oder eine Freigabe beantragen. Katrin entscheidet unter **Freigaben** (Maske 5) – nie über den eigenen Antrag.
 Sind alle Anteile bezahlt oder ist die Freigabe erteilt, ist die Reise gebucht und der Fall erledigt.
 
+**Buchungs-Agent:** regelbasiert, ohne LLM; er läuft im API-Server und prüft alle 5 Sekunden. Er erinnert nach 24 Std.,
+wiederholt gescheiterte Partner-Aufträge einmal, übergibt liegengebliebene Zahlungen als Fall und schlägt bei
+abgelehnter Zahlung „Zahlungslink neu senden“ vor – gesendet wird erst, wenn Mara auf **Übernehmen** klickt. Die Regeln
+stehen in `packages/domain/src/agent.ts`, seine Rechte in `policy/agent-policy.ts`; jede Aktion steht im AuditLog.
+
 ## Prüfen
 
 ```powershell

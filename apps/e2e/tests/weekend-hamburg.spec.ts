@@ -144,8 +144,8 @@ test('Lena legt eine Reise an, die Gruppe stimmt ab, Lena bucht und zahlt, Sofí
   await expect(page.getByRole('heading', { name: "We're sorting out a problem" })).toBeVisible();
   await signOut(page, 'Sign out');
 
-  // 10 · Mara (Maske 4): findet den Fall, notiert intern und schickt einen Link ohne Karte (EN)
-  const note = 'Kundin per Mail angeschrieben, PayPal-Link geschickt';
+  // 10 · Mara (Maske 4): findet den Fall, notiert intern und übernimmt den Vorschlag des Agenten (EN)
+  const note = 'Kundin per Mail angeschrieben, neuer Link kommt';
   await signIn(page, 'Mara Klein');
   await page.getByLabel('Suche').fill(title);
   await page
@@ -157,16 +157,16 @@ test('Lena legt eine Reise an, die Gruppe stimmt ab, Lena bucht und zahlt, Sofí
   await page.getByLabel('Neue interne Notiz').fill(note);
   await page.getByRole('button', { name: 'Notiz speichern' }).click();
   await expect(page.getByText(note)).toBeVisible();
-  await page.getByRole('button', { name: 'Andere Zahlart' }).click();
+  await expect(page.getByText('Vorschlag des Agenten:')).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'Übernehmen: Zahlungslink neu senden an Sofía Martínez' }).click();
   await expect(page.getByText('Neuer Zahlungslink ist unterwegs.')).toBeVisible();
   await signOut(page, 'Abmelden');
 
-  // 11 · Sofía zahlt per PayPal – die Karte wird gar nicht mehr angeboten; Aufgabe 10 erledigt → Reise gebucht
+  // 11 · Sofía zahlt mit dem neuen Link per PayPal; Aufgabe 10 erledigt → Reise gebucht
   await signIn(page, 'Sofía Martínez');
   await page.getByRole('link', { name: new RegExp(title) }).click();
   await expect(page.getByText(note)).toHaveCount(0);
   await page.getByRole('link', { name: /Pay now/ }).click({ timeout: 15_000 });
-  await expect(page.getByRole('radio', { name: 'Card' })).toHaveCount(0);
   await page.getByRole('radio', { name: 'PayPal' }).check();
   await page.getByRole('button', { name: /^Pay / }).click();
   await expect(page.getByRole('heading', { name: 'Payment successful' })).toBeVisible();

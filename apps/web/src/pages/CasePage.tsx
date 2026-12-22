@@ -147,7 +147,7 @@ function CaseView({ detail }: { detail: CaseDetail }) {
   );
 }
 
-/** Ein Hauptknopf je Fall: bei abgelehnter Zahlung „Zahlungslink neu senden“, sonst „Freigabe beantragen“ */
+/** Ein Hauptknopf je Fall: Vorschlag des Agenten übernehmen, sonst bei abgelehnter Zahlung „Zahlungslink neu senden“, sonst „Freigabe beantragen“ */
 function CaseActions({ detail, declined }: { detail: CaseDetail; declined: CaseDetail['paymentList'] }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -162,6 +162,11 @@ function CaseActions({ detail, declined }: { detail: CaseDetail; declined: CaseD
       await refresh();
     },
   });
+  const accept = useMutation({
+    mutationFn: (suggestionId: string) => api.acceptSuggestion(detail.id, suggestionId),
+    onSuccess: () => setMessage(t('case.linkSent')),
+    onSettled: refresh,
+  });
   const resolve = useMutation({
     mutationFn: () => api.resolveCase(detail.id),
     onSuccess: refresh,
@@ -171,12 +176,35 @@ function CaseActions({ detail, declined }: { detail: CaseDetail; declined: CaseD
     <>
       <h2>{t('case.actions')}</h2>
       <div className="card action-bar">
+        {detail.suggestions.map((suggestion) => (
+          <div key={suggestion.id} className="suggestion">
+            <p>
+              <span aria-hidden="true">🤖 </span>
+              <strong>{t('case.suggestion')}:</strong>{' '}
+              {t('case.resendLink', {
+                name: suggestion.name,
+                language: suggestion.language.toUpperCase(),
+              })}
+            </p>
+            {detail.can.acceptSuggestion && (
+              <button
+                type="button"
+                className="primary"
+                disabled={accept.isPending}
+                aria-label={t('case.acceptSuggestionFor', { name: suggestion.name })}
+                onClick={() => accept.mutate(suggestion.id)}
+              >
+                {t('case.acceptSuggestion')}
+              </button>
+            )}
+          </div>
+        ))}
         {detail.can.resendLink &&
           declined.map((payment) => (
             <div key={payment.id} className="button-row">
               <button
                 type="button"
-                className="primary"
+                className={detail.suggestions.length > 0 ? 'secondary' : 'primary'}
                 disabled={resend.isPending}
                 onClick={() => resend.mutate({ paymentId: payment.id, withoutCard: false })}
               >
@@ -205,9 +233,9 @@ function CaseActions({ detail, declined }: { detail: CaseDetail; declined: CaseD
         )}
         {detail.awaitingResolution && <p className="hint">{t('case.task10Hint')}</p>}
         {message && <p role="status">{message}</p>}
-        {(resend.isError || resolve.isError) && (
+        {(resend.isError || resolve.isError || accept.isError) && (
           <p role="alert" className="error">
-            {errorText(t, resend.error ?? resolve.error)}
+            {errorText(t, resend.error ?? resolve.error ?? accept.error)}
           </p>
         )}
       </div>

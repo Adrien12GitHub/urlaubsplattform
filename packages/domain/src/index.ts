@@ -11,3 +11,5 @@ export * from './booking-status.ts';
 export * from './payments.ts';
 export * from './support-cases.ts';
 export * from './policy/case-policy.ts';
+export * from './agent.ts';
+export * from './policy/agent-policy.ts';

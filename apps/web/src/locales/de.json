@@ -247,7 +247,8 @@
     "ownRequest": "Über den eigenen Antrag entscheidet eine andere Person.",
     "methodNotAllowed": "Diese Zahlart ist hier nicht möglich.",
     "conflict": "Das wurde gerade geändert. Bitte lade die Seite neu.",
-    "unknown": "Das hat nicht geklappt."
+    "unknown": "Das hat nicht geklappt.",
+    "suggestionOutdated": "Der Vorschlag ist nicht mehr aktuell."
   },
   "offers": {
     "title": "Angebote vergleichen",
@@ -369,7 +370,10 @@
     "notesInternal": "Nur für das Backoffice sichtbar – nie für Kund:innen.",
     "addNote": "Notiz speichern",
     "noNotes": "Noch keine Notizen.",
-    "history": "Verlauf (AuditLog)"
+    "history": "Verlauf (AuditLog)",
+    "suggestion": "Vorschlag des Agenten",
+    "acceptSuggestion": "Übernehmen",
+    "acceptSuggestionFor": "Übernehmen: Zahlungslink neu senden an {{name}}"
   },
   "caseStatus": {
     "OPEN": "Offen",
@@ -381,7 +385,8 @@
     "CUSTOMER_REPORT": "Problem gemeldet",
     "PAYMENT_DEADLINE": "Zahlungsfrist abgelaufen",
     "BOOKING_FAILED": "Buchung fehlgeschlagen",
-    "PARTNER_UNREACHABLE": "Partner nicht erreichbar"
+    "PARTNER_UNREACHABLE": "Partner nicht erreichbar",
+    "AGENT_HANDOVER": "Vom Agenten übergeben"
   },
   "approvals": {
     "title": "Freigaben",
@@ -417,7 +422,9 @@
     "case": {
       "opened": "Fall eröffnet",
       "noteAdded": "interne Notiz hinzugefügt",
-      "resolved": "Fall erledigt"
+      "resolved": "Fall erledigt",
+      "retried": "Auftrag wird wiederholt",
+      "handedOver": "Wiederholung gescheitert, an das Buchungsteam übergeben"
     },
     "approval": {
       "requested": "Freigabe beantragt",
@@ -429,7 +436,8 @@
       "linksSent": "Zahlungslinks verschickt",
       "paid": "Anteil bezahlt",
       "declined": "Zahlung abgelehnt",
-      "webhookIgnored": "Zahlungsmeldung ignoriert"
+      "webhookIgnored": "Zahlungsmeldung ignoriert",
+      "reminded": "Zahlungserinnerung verschickt"
     },
     "payments": {
       "allPaid": "Alle Anteile bezahlt"
@@ -473,6 +481,9 @@
       "withdrawn": "Stimme zurückgezogen",
       "closed": "Abstimmung beendet",
       "reopened": "Abstimmung neu geöffnet"
+    },
+    "agent": {
+      "suggested": "neuen Zahlungslink vorgeschlagen"
     }
   }
 }

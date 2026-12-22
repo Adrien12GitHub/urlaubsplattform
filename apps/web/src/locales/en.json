@@ -247,7 +247,8 @@
     "ownRequest": "Someone else decides on your own request.",
     "methodNotAllowed": "This payment method is not available here.",
     "conflict": "This was just changed. Please reload the page.",
-    "unknown": "That did not work."
+    "unknown": "That did not work.",
+    "suggestionOutdated": "This suggestion is out of date."
   },
   "offers": {
     "title": "Compare offers",
@@ -369,7 +370,10 @@
     "notesInternal": "Visible to the back office only – never to customers.",
     "addNote": "Save note",
     "noNotes": "No notes yet.",
-    "history": "History (audit log)"
+    "history": "History (audit log)",
+    "suggestion": "Agent suggestion",
+    "acceptSuggestion": "Accept",
+    "acceptSuggestionFor": "Accept: resend payment link to {{name}}"
   },
   "caseStatus": {
     "OPEN": "Open",
@@ -381,7 +385,8 @@
     "CUSTOMER_REPORT": "Problem reported",
     "PAYMENT_DEADLINE": "Payment deadline passed",
     "BOOKING_FAILED": "Booking failed",
-    "PARTNER_UNREACHABLE": "Partner unreachable"
+    "PARTNER_UNREACHABLE": "Partner unreachable",
+    "AGENT_HANDOVER": "Handed over by the agent"
   },
   "approvals": {
     "title": "Approvals",
@@ -417,7 +422,9 @@
     "case": {
       "opened": "case opened",
       "noteAdded": "internal note added",
-      "resolved": "case resolved"
+      "resolved": "case resolved",
+      "retried": "job is being retried",
+      "handedOver": "retry failed, handed over to the booking team"
     },
     "approval": {
       "requested": "approval requested",
@@ -429,7 +436,8 @@
       "linksSent": "payment links sent",
       "paid": "share paid",
       "declined": "payment declined",
-      "webhookIgnored": "payment notice ignored"
+      "webhookIgnored": "payment notice ignored",
+      "reminded": "payment reminder sent"
     },
     "payments": {
       "allPaid": "all shares paid"
@@ -473,6 +481,9 @@
       "withdrawn": "vote withdrawn",
       "closed": "vote closed",
       "reopened": "vote reopened"
+    },
+    "agent": {
+      "suggested": "suggested a new payment link"
     }
   }
 }
